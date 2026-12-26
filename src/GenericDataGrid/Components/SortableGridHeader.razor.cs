@@ -36,16 +36,16 @@ public partial class SortableGridHeader
 
     private static string OperationText(FilterOperation op) => op switch
     {
-        FilterOperation.Contains => "Contains",
-        FilterOperation.Equals => "Equals",
-        FilterOperation.NotEquals => "Not equals",
-        FilterOperation.GreaterThan => ">",
-        FilterOperation.GreaterThanOrEqual => ">=",
-        FilterOperation.LessThan => "<",
-        FilterOperation.LessThanOrEqual => "<=",
-        FilterOperation.StartsWith => "Starts with",
-        FilterOperation.EndsWith => "Ends with",
-        FilterOperation.Between => "Between",
+        FilterOperation.Contains => "شامل",
+        FilterOperation.Equals => "مساوی",
+        FilterOperation.NotEquals => "نامساوی",
+        FilterOperation.GreaterThan => "بزرگ‌تر از",
+        FilterOperation.GreaterThanOrEqual => "بزرگ‌تر یا مساوی",
+        FilterOperation.LessThan => "کوچک‌تر از",
+        FilterOperation.LessThanOrEqual => "کوچک‌تر یا مساوی",
+        FilterOperation.StartsWith => "شروع با",
+        FilterOperation.EndsWith => "پایان با",
+        FilterOperation.Between => "بین",
         _ => op.ToString()
     };
 
