@@ -1,0 +1,45 @@
+@page "/"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-4">
+    <MudText Typo="Typo.h4" Class="mb-2">GenericDataGrid Demo</MudText>
+    <MudText Typo="Typo.body2" Class="mb-4">Filter and sort buttons are located in each column header. Requests are sent to the demo server API.</MudText>
+    <GenericDataGrid TItem="Product" Columns="_columns" LoadData="LoadData" RowClick="OnRowClick" />
+    @if (_selected is not null)
+    {
+        <MudAlert Severity="Severity.Info" Class="mt-3">Selected product: @_selected.Name (ID @_selected.Id)</MudAlert>
+    }
+</MudContainer>
+
+@code {
+    private Product? _selected;
+    private readonly List<GridColumn<Product>> _columns =
+    [
+        new() { ColumnName = "Id", Title = "ID", FilterType = FilterType.Numeric, ValueSelector = p => p.Id },
+        new() { ColumnName = "Name", Title = "Product", FilterType = FilterType.String, ValueSelector = p => p.Name },
+        new() { ColumnName = "Category", Title = "Category", FilterType = FilterType.EnumString, ValueSelector = p => p.Category },
+        new() { ColumnName = "Price", Title = "Price", FilterType = FilterType.Numeric, ValueSelector = p => $"{p.Price:N0} IRR" },
+        new() { ColumnName = "Stock", Title = "Stock", FilterType = FilterType.Numeric, ValueSelector = p => p.Stock },
+        new() { ColumnName = "Active", Title = "Status", FilterType = FilterType.Boolean, ValueSelector = p => p.Active ? "Active" : "Inactive" }
+    ];
+
+    private async Task<GridResult<Product>> LoadData(GridRequest request)
+    {
+        var filterString = string.Join("&", request.Filters.Select(f =>
+            $"{Uri.EscapeDataString(f.ColumnName)}|{f.Type}|{f.Operation}|{Uri.EscapeDataString(f.Value ?? "")}|{Uri.EscapeDataString(f.Value2 ?? "")}"));
+
+        var url = $"api/products?page={request.Pagination.Page}&pageSize={request.Pagination.PageSize}" +
+                  $"&search={Uri.EscapeDataString(request.Pagination.SearchTerm)}" +
+                  $"&sortColumn={Uri.EscapeDataString(request.Sort.SortColumn)}" +
+                  $"&sortOrder={Uri.EscapeDataString(request.Sort.SortOrder)}" +
+                  $"&filters={Uri.EscapeDataString(filterString)}";
+        return await Http.GetFromJsonAsync<GridResult<Product>>(Navigation.ToAbsoluteUri(url)) ?? new GridResult<Product>();
+    }
+
+    private Task OnRowClick(Product product)
+    {
+        _selected = product;
+        return Task.CompletedTask;
+    }
+}

@@ -1,0 +1,57 @@
+<div class="gdg-header">
+    <MudText Typo="Typo.body2" Class="gdg-header-title">@Title</MudText>
+    @if (Sortable)
+    {
+        <MudIconButton Size="Size.Small" Icon="@SortIcon" Title="Sort" OnClick="ToggleSort" />
+    }
+    @if (UseFilter)
+    {
+        <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+            <ActivatorContent>
+                <MudIconButton Size="Size.Small"
+                               Icon="@FilterIcon"
+                               Color="@(HasFilter ? Color.Primary : Color.Default)"
+                               Title="Filter column" />
+            </ActivatorContent>
+            <ChildContent>
+                <MudPaper Class="pa-3 gdg-filter-menu" Elevation="8">
+                    <MudText Typo="Typo.subtitle2" Class="mb-2">@Title - Filter</MudText>
+                    <MudSelect T="FilterOperation" @bind-Value="_operation" Label="Operation" Dense="true" Margin="Margin.Dense">
+                        @foreach (var op in AvailableOperations)
+                        {
+                            <MudSelectItem T="FilterOperation" Value="@op">@OperationText(op)</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if (FilterType == FilterType.Enum && EnumType is not null)
+                    {
+                        <MudSelect T="string" @bind-Value="_value" Label="Value" Dense="true" Margin="Margin.Dense">
+                            @foreach (var name in Enum.GetNames(EnumType))
+                            {
+                                <MudSelectItem T="string" Value="@name">@name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    }
+                    else if (FilterType == FilterType.Boolean)
+                    {
+                        <MudSelect T="string" @bind-Value="_value" Label="Value" Dense="true" Margin="Margin.Dense">
+                            <MudSelectItem T="string" Value="@("true")">True</MudSelectItem>
+                            <MudSelectItem T="string" Value="@("false")">False</MudSelectItem>
+                        </MudSelect>
+                    }
+                    else
+                    {
+                        <MudTextField T="string" @bind-Value="_value" Label="Value" Dense="true" Margin="Margin.Dense" />
+                    }
+                    @if (_operation == FilterOperation.Between)
+                    {
+                        <MudTextField T="string" @bind-Value="_value2" Label="Second value" Dense="true" Margin="Margin.Dense" />
+                    }
+                    <MudStack Row="true" Class="mt-2">
+                        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ApplyFilter">Apply</MudButton>
+                        <MudButton Variant="Variant.Outlined" OnClick="ClearFilter">Clear</MudButton>
+                    </MudStack>
+                </MudPaper>
+            </ChildContent>
+        </MudMenu>
+    }
+</div>

@@ -1,0 +1,13 @@
+@typeparam TItem
+
+<MudMenu Dense="true" Icon="@Icons.Material.Filled.ViewColumn" Label="Columns">
+    <ChildContent>
+        <MudPaper Class="pa-3" Style="min-width:220px;max-height:360px;overflow:auto">
+            @foreach (var column in Columns)
+            {
+                <MudCheckBox T="bool" Label="@column.Title" Checked="@VisibleColumns.Contains(column.ColumnName)"
+                             CheckedChanged="@((bool value) => OnColumnCheckedChanged(column.ColumnName, value))" />
+            }
+        </MudPaper>
+    </ChildContent>
+</MudMenu>

@@ -1,0 +1,60 @@
+@typeparam TItem
+
+<MudPaper Outlined="true" Elevation="0" Class="gdg-root">
+    <MudTable T="TItem" Items="@_items" Dense="@Dense" Hover="true" Bordered="true" Striped="true"
+              Loading="@_loading" FixedHeader="true" Breakpoint="Breakpoint.None"
+              RowClass="cursor-pointer" OnRowClick="HandleRowClick">
+        <ToolBarContent>
+            @if (ToolbarContent is not null)
+            {
+                @ToolbarContent
+            }
+            <MudSpacer />
+            <ColumnVisibilityPicker TItem="TItem" Columns="Columns" VisibleColumns="_visibleColumns"
+                                    VisibleColumnsChanged="VisibilityChanged" />
+            <MudTextField T="string" Value="_search" ValueChanged="SearchChanged"
+                          Placeholder="جستجو" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                          Immediate="false" OnKeyUp="SearchKeyUp" Class="mt-0" />
+        </ToolBarContent>
+        <HeaderContent>
+            <MudTh>#</MudTh>
+            @foreach (var column in Columns.Where(c => c.Visible && _visibleColumns.Contains(c.ColumnName)))
+            {
+                <MudTh Style="@($"width:{column.Width}")">
+                    <SortableGridHeader Title="@column.Title" ColumnName="@column.ColumnName"
+                                        Sortable="@column.Sortable" UseFilter="@column.UseFilter"
+                                        FilterType="@column.FilterType" EnumType="@column.EnumType"
+                                        SortedColumn="@_sortColumn" SortedOrder="@_sortOrder"
+                                        CurrentFilter="@GetFilter(column.ColumnName)"
+                                        OnSortEvent="SortChanged" OnFilterEvent="FilterChanged" />
+                </MudTh>
+            }
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@(_request.Pagination.Page * _request.Pagination.PageSize - _request.Pagination.PageSize + _items.IndexOf(context) + 1)</MudTd>
+            @foreach (var column in Columns.Where(c => c.Visible && _visibleColumns.Contains(c.ColumnName)))
+            {
+                <MudTd DataLabel="@column.Title">
+                    @if (column.Template is not null)
+                    {
+                        @column.Template(context)
+                    }
+                    else
+                    {
+                        @column.ValueSelector?.Invoke(context)
+                    }
+                </MudTd>
+            }
+        </RowTemplate>
+        <NoRecordsContent><MudText Class="pa-4">رکوردی یافت نشد.</MudText></NoRecordsContent>
+        <PagerContent>
+            <PaginationComponent Selected="@_request.Pagination.Page" TotalPage="@_totalPages" TotalCount="@_totalCount"
+                                 PageSize="@_request.Pagination.PageSize" SelectedChanged="PageChanged"
+                                 PageSizeChanged="PageSizeChanged" OnRefresh="ReloadAsync" />
+        </PagerContent>
+    </MudTable>
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="ma-2">@_error</MudAlert>
+    }
+</MudPaper>

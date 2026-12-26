@@ -1,0 +1,87 @@
+using GenericDataGrid.Models;
+using Microsoft.AspNetCore.Components;
+using MudBlazor;
+
+namespace GenericDataGrid.Components;
+
+public partial class SortableGridHeader
+{
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string ColumnName { get; set; } = "";
+    [Parameter] public bool Sortable { get; set; } = true;
+    [Parameter] public bool UseFilter { get; set; }
+    [Parameter] public FilterType FilterType { get; set; } = FilterType.String;
+    [Parameter] public Type? EnumType { get; set; }
+    [Parameter] public string SortedColumn { get; set; } = "";
+    [Parameter] public string SortedOrder { get; set; } = "";
+    [Parameter] public FilterData? CurrentFilter { get; set; }
+    [Parameter] public EventCallback<(string SortOrder, string ColumnName)> OnSortEvent { get; set; }
+    [Parameter] public EventCallback<FilterData> OnFilterEvent { get; set; }
+
+    private FilterOperation _operation = FilterOperation.Contains;
+    private string? _value;
+    private string? _value2;
+    private bool HasFilter => CurrentFilter is { IsActive: true };
+    private string FilterIcon => HasFilter ? Icons.Material.Filled.FilterAlt : Icons.Material.Filled.FilterAltOff;
+    private string SortIcon => SortedColumn != ColumnName ? Icons.Material.Filled.UnfoldMore :
+        SortedOrder == "Acs" ? Icons.Material.Filled.ArrowUpward : Icons.Material.Filled.ArrowDownward;
+
+    private IEnumerable<FilterOperation> AvailableOperations => FilterType switch
+    {
+        FilterType.Numeric or FilterType.DateTime => Enum.GetValues<FilterOperation>()
+            .Where(x => x != FilterOperation.Contains && x != FilterOperation.StartsWith && x != FilterOperation.EndsWith),
+        FilterType.Enum or FilterType.Boolean => [FilterOperation.Equals, FilterOperation.NotEquals],
+        _ => [FilterOperation.Contains, FilterOperation.Equals, FilterOperation.NotEquals, FilterOperation.StartsWith, FilterOperation.EndsWith]
+    };
+
+    private static string OperationText(FilterOperation op) => op switch
+    {
+        FilterOperation.Contains => "Contains",
+        FilterOperation.Equals => "Equals",
+        FilterOperation.NotEquals => "Not equals",
+        FilterOperation.GreaterThan => ">",
+        FilterOperation.GreaterThanOrEqual => ">=",
+        FilterOperation.LessThan => "<",
+        FilterOperation.LessThanOrEqual => "<=",
+        FilterOperation.StartsWith => "Starts with",
+        FilterOperation.EndsWith => "Ends with",
+        FilterOperation.Between => "Between",
+        _ => op.ToString()
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (CurrentFilter is not null)
+        {
+            _operation = CurrentFilter.Operation;
+            _value = CurrentFilter.Value;
+            _value2 = CurrentFilter.Value2;
+        }
+    }
+
+    private Task ToggleSort()
+    {
+        var next = SortedColumn == ColumnName && SortedOrder == "Acs" ? "Desc" : "Acs";
+        return OnSortEvent.InvokeAsync((next, ColumnName));
+    }
+
+    private Task ApplyFilter() => OnFilterEvent.InvokeAsync(new FilterData
+    {
+        ColumnName = ColumnName,
+        Type = FilterType,
+        Operation = _operation,
+        Value = _value,
+        Value2 = _value2,
+        IsActive = !string.IsNullOrWhiteSpace(_value)
+    });
+
+    private Task ClearFilter() => OnFilterEvent.InvokeAsync(new FilterData
+    {
+        ColumnName = ColumnName,
+        Type = FilterType,
+        Operation = _operation,
+        Value = null,
+        Value2 = null,
+        IsActive = false
+    });
+}

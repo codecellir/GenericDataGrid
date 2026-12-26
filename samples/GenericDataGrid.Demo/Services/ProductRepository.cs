@@ -1,0 +1,79 @@
+using GenericDataGrid.Demo.Models;
+using GenericDataGrid.Models;
+
+namespace GenericDataGrid.Demo.Services;
+
+public sealed class ProductRepository
+{
+    private readonly List<Product> _data = Enumerable.Range(1, 150).Select(i => new Product
+    {
+        Id = i, Name = $"Product {i:000}", Category = new[] { "Hardware", "Office", "Electronics", "Home" }[(i - 1) % 4],
+        Price = 1250 + i * 37.5m, Stock = i * 7 % 83, Active = i % 5 != 0
+    }).ToList();
+
+    public GridResult<Product> Query(int page, int pageSize, string search, string sortColumn, string sortOrder, string filters)
+    {
+        IEnumerable<Product> q = _data;
+        if (!string.IsNullOrWhiteSpace(search))
+            q = q.Where(p => $"{p.Id} {p.Name} {p.Category} {p.Price} {p.Stock} {p.Active}".Contains(search, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var encoded in filters.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = encoded.Split('|');
+            if (parts.Length < 4) continue;
+            var field = parts[0];
+            var op = Enum.TryParse<FilterOperation>(parts[2], out var parsedOp) ? parsedOp : FilterOperation.Contains;
+            var value = Uri.UnescapeDataString(parts[3]);
+            q = Filter(q, field, op, value);
+        }
+
+        q = (sortColumn.ToLowerInvariant(), sortOrder) switch
+        {
+            ("id", "Acs") => q.OrderBy(p => p.Id),
+            ("id", "Desc") => q.OrderByDescending(p => p.Id),
+            ("name", "Acs") => q.OrderBy(p => p.Name),
+            ("name", "Desc") => q.OrderByDescending(p => p.Name),
+            ("category", "Acs") => q.OrderBy(p => p.Category),
+            ("category", "Desc") => q.OrderByDescending(p => p.Category),
+            ("price", "Acs") => q.OrderBy(p => p.Price),
+            ("price", "Desc") => q.OrderByDescending(p => p.Price),
+            ("stock", "Acs") => q.OrderBy(p => p.Stock),
+            ("stock", "Desc") => q.OrderByDescending(p => p.Stock),
+            ("active", "Acs") => q.OrderBy(p => p.Active),
+            ("active", "Desc") => q.OrderByDescending(p => p.Active),
+            _ => q.OrderBy(p => p.Id)
+        };
+
+        var count = q.Count();
+        var size = Math.Clamp(pageSize, 1, 100);
+        var currentPage = Math.Max(page, 1);
+        var rows = q.Skip((currentPage - 1) * size).Take(size).ToList();
+        return new GridResult<Product>
+        {
+            Items = rows, TotalCount = count, Page = currentPage,
+            TotalPages = Math.Max(1, (int)Math.Ceiling(count / (double)size))
+        };
+    }
+
+    private static IEnumerable<Product> Filter(IEnumerable<Product> source, string field, FilterOperation op, string value)
+    {
+        bool Match(string target) => op switch
+        {
+            FilterOperation.Equals => target.Equals(value, StringComparison.OrdinalIgnoreCase),
+            FilterOperation.NotEquals => !target.Equals(value, StringComparison.OrdinalIgnoreCase),
+            FilterOperation.StartsWith => target.StartsWith(value, StringComparison.OrdinalIgnoreCase),
+            FilterOperation.EndsWith => target.EndsWith(value, StringComparison.OrdinalIgnoreCase),
+            _ => target.Contains(value, StringComparison.OrdinalIgnoreCase)
+        };
+        return field.ToLowerInvariant() switch
+        {
+            "id" => source.Where(p => Match(p.Id.ToString())),
+            "name" => source.Where(p => Match(p.Name)),
+            "category" => source.Where(p => Match(p.Category)),
+            "price" => source.Where(p => Match(p.Price.ToString("0.##"))),
+            "stock" => source.Where(p => Match(p.Stock.ToString())),
+            "active" => source.Where(p => Match(p.Active.ToString())),
+            _ => source
+        };
+    }
+}

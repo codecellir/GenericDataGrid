@@ -1,0 +1,32 @@
+# GenericDataGrid Rebuild — .NET 10 / MudBlazor 8.15
+
+This solution contains a reusable Razor Class Library and a real Blazor Server sample that uses it.
+
+## Column header behavior
+Each column header contains:
+- Sort button (ascending legacy value `Acs`, descending `Desc`)
+- Filter popup in that same column header
+- Filter type selector logic for String/Numeric/Enum/Boolean and operations
+- Apply/Clear callbacks that reload the data
+
+## Grid features
+- Server-side loading through `Func<GridRequest, Task<GridResult<TItem>>>`
+- Search on Enter
+- Column-level filters stored in a `FilterData` list
+- Sorting and server pagination
+- Page size selector and refresh
+- Column visibility picker
+- Generic row templates and custom value selectors
+- Row click callback
+
+## Run
+Open `GenericDataGrid.sln`, choose `GenericDataGrid.Demo` as startup project, then run.
+Sample API: `/api/products`. Repository applies search, filters, sort and pagination server-side.
+
+## API contract
+The grid passes `GridRequest` containing:
+- `PaginationRequestModel(Page, PageSize, SearchTerm)`
+- `SortQuery(SortOrder, SortColumn)` with ascending `Acs`
+- `List<FilterData>` containing `ColumnName`, `Type`, `Operation`, `Value`, `Value2`, `IsActive`
+
+This rebuild was generated against the existing header/filter/pagination patterns and ProductSerialsWrapper markup found in the user's previous files. The archive is integrity-checked; a dotnet build was not run in this environment.

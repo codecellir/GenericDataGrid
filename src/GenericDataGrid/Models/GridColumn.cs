@@ -1,0 +1,17 @@
+using Microsoft.AspNetCore.Components;
+
+namespace GenericDataGrid.Models;
+
+public sealed class GridColumn<TItem>
+{
+    public string ColumnName { get; set; } = "";
+    public string Title { get; set; } = "";
+    public bool Visible { get; set; } = true;
+    public bool Sortable { get; set; } = true;
+    public bool UseFilter { get; set; } = true;
+    public FilterType FilterType { get; set; } = FilterType.String;
+    public Type? EnumType { get; set; }
+    public string? Width { get; set; }
+    public Func<TItem, object?>? ValueSelector { get; set; }
+    public RenderFragment<TItem>? Template { get; set; }
+}
