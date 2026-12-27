@@ -21,7 +21,7 @@
         new() { ColumnName = "Category", Title = "دسته", FilterType = FilterType.EnumString, ValueSelector = p => p.Category },
         new() { ColumnName = "Price", Title = "قیمت", FilterType = FilterType.Numeric, ValueSelector = p => $"{p.Price:N0} IRR" },
         new() { ColumnName = "Stock", Title = "موجودی", FilterType = FilterType.Numeric, ValueSelector = p => p.Stock },
-        new() { ColumnName = "Active", Title = "فعال", FilterType = FilterType.Boolean, ValueSelector = p => p.Active ? "Active" : "Inactive" }
+        new() { ColumnName = "Active", Title = "فعال", FilterType = FilterType.Boolean, Template = p => @<BooleanStatusIcon Value="@p.Active" /> }
     ];
 
     private async Task<GridResult<Product>> LoadData(GridRequest request)
