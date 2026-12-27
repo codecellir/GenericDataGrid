@@ -22,7 +22,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter] public bool Dense { get; set; } = true;
     [Parameter] public bool Compact { get; set; }
     [Parameter] public bool Virtualize { get; set; }
-    [Parameter] public float ItemSize { get; set; } = 50f;
+    [Parameter] public float ItemSize { get; set; }
     [Parameter] public int OverscanCount { get; set; } = 3;
     [Parameter] public string? Height { get; set; }
     [Parameter] public int InitialPageSize { get; set; } = 10;
