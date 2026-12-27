@@ -1,19 +1,24 @@
-<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="gdg-pagination pa-2">
-    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-        <MudText Typo="Typo.caption">تعداد کل ردیف ها: @TotalCount</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="gdg-pagination pa-2" Spacing="2">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="gdg-pagination-info">
+        <MudText Typo="Typo.caption" Class="gdg-record-count">
+            نمایش @StartRecord تا @EndRecord از @TotalCount رکورد
+        </MudText>
         <MudSelect T="int"
                    Value="PageSize"
                    ValueChanged="PageSizeChanged"
                    Label="تعداد در صفحه"
                    Dense="true"
-                   Margin="Margin.Dense" Style="width:100px" 
-                   Variant="Variant.Outlined">
+                   Margin="Margin.Dense"
+                   Style="width:112px"
+                   Variant="Variant.Outlined"
+                   Disabled="Loading">
             @foreach (var size in PageSizes)
             {
                 <MudSelectItem T="int" Value="@size">@size</MudSelectItem>
             }
         </MudSelect>
     </MudStack>
+
     <MudPagination Color="Color.Primary"
                    Variant="Variant.Outlined"
                    Size="Size.Small"
@@ -22,6 +27,46 @@
                    Selected="@Selected"
                    SelectedChanged="SelectedChanged"
                    ShowFirstButton="true"
-                   ShowLastButton="true" />
-    <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Primary" OnClick="OnRefresh" />
+                   ShowLastButton="true"
+                   Disabled="Loading" />
+
+    <MudTooltip Text="بارگذاری مجدد اطلاعات">
+        <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                       Color="Color.Primary"
+                       Size="Size.Medium"
+                       Disabled="Loading"
+                       OnClick="OnRefresh"
+                       Class="gdg-refresh-button" />
+    </MudTooltip>
 </MudStack>
+
+<style>
+    .gdg-pagination {
+        flex-wrap: wrap;
+        border-top: 1px solid var(--mud-palette-divider);
+        min-height: 60px;
+    }
+
+    .gdg-pagination-info {
+        min-width: 0;
+    }
+
+    .gdg-record-count {
+        white-space: nowrap;
+    }
+
+    .gdg-refresh-button {
+        flex-shrink: 0;
+    }
+
+    @@media (max-width: 600px) {
+        .gdg-pagination {
+            justify-content: center !important;
+        }
+
+        .gdg-pagination-info {
+            flex: 1 1 100%;
+            justify-content: space-between;
+        }
+    }
+</style>
