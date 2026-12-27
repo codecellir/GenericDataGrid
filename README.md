@@ -20,6 +20,30 @@ Each column header contains:
 - Row click callback
 - Optional fixed grid height with a vertically scrollable body and sticky header
 
+## Enum filters with DisplayAttribute
+
+For enum columns, set `FilterType.Enum` and provide the enum CLR type through `EnumType`. The filter dropdown displays each member's `DisplayAttribute.Name` (or its enum member name when no Display attribute exists). The selected filter value sent in `FilterData.Value` remains the enum member name, so the server-side query should filter by that underlying name/value rather than the translated label.
+
+```csharp
+public enum ProductStatus
+{
+    [Display(Name = "موجود")]
+    Available,
+
+    [Display(Name = "ناموجود")]
+    OutOfStock
+}
+
+new GridColumn<Product>
+{
+    ColumnName = "Status",
+    Title = "وضعیت کالا",
+    FilterType = FilterType.Enum,
+    EnumType = typeof(ProductStatus),
+    ValueSelector = product => product.Status
+};
+```
+
 ## Persist column visibility
 
 Set `VisibilityStorageKey` on each grid instance to persist its selected columns in browser `localStorage`:
