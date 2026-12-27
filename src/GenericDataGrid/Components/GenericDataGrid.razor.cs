@@ -99,6 +99,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     {
         public List<string>? VisibleColumns { get; set; }
         public List<string>? ColumnOrder { get; set; }
+        public int? PageSize { get; set; }
     }
 
     protected override void OnParametersSet()
@@ -155,6 +156,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                         if (settings.VisibleColumns is not null)
                             RestoreVisibleColumns(settings.VisibleColumns);
 
+                        if (settings.PageSize is > 0)
+                            _request.Pagination = _request.Pagination with { PageSize = settings.PageSize.Value };
+
                     }
                 }
             }
@@ -193,6 +197,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         {
             VisibleColumns = _visibleColumns.ToList(),
             ColumnOrder = _orderedColumns.Select(c => c.ColumnName).ToList(),
+            PageSize = _request.Pagination.PageSize,
         };
 
         var json = JsonSerializer.Serialize(settings);
@@ -334,6 +339,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     {
         _request.Pagination = _request.Pagination with { Page = 1, PageSize = pageSize };
         await ReloadAsync();
+        await PersistSettingsAsync();
     }
 
     private async Task SortChanged((string SortOrder, string ColumnName) sortData)
