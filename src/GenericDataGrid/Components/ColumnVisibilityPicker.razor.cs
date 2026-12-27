@@ -1,5 +1,6 @@
 using GenericDataGrid.Models;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace GenericDataGrid.Components;
 
@@ -10,7 +11,19 @@ public partial class ColumnVisibilityPicker<TItem>
     [Parameter] public EventCallback<HashSet<string>> VisibleColumnsChanged { get; set; }
     [Parameter] public EventCallback<List<string>> ColumnOrderChanged { get; set; }
 
+    private bool _isOpen;
+
     private IEnumerable<GridColumn<TItem>> HideableColumns => Columns.Where(c => c.Hideable);
+
+    private void TogglePicker() => _isOpen = !_isOpen;
+
+    private void ClosePicker() => _isOpen = false;
+
+    private void HandlePickerKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+            ClosePicker();
+    }
     private int SelectedCount => Columns.Count(IsVisible);
     private bool AllSelected => !HideableColumns.Any() || HideableColumns.All(c => VisibleColumns.Contains(c.ColumnName));
 
