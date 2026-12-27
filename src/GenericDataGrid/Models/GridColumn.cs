@@ -8,6 +8,7 @@ public sealed class GridColumn<TItem>
     public string Title { get; set; } = "";
     public bool Visible { get; set; } = true;
     public bool Hideable { get; set; } = true;
+    public bool Reorderable { get; set; } = true;
     public bool Sortable { get; set; } = true;
     public bool UseFilter { get; set; } = true;
     public FilterType FilterType { get; set; } = FilterType.String;
