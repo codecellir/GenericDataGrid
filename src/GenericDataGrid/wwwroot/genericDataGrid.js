@@ -26,3 +26,18 @@ export function downloadFile(fileName, contentType, base64Data) {
 
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export async function downloadStream(fileName, contentType, streamReference) {
+    const bytes = await streamReference.arrayBuffer();
+    const blob = new Blob([bytes], { type: contentType });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+
+    anchor.href = url;
+    anchor.download = fileName;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
