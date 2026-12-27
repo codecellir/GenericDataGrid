@@ -15,7 +15,7 @@ Each column header contains:
 - Column-level filters stored in a `FilterData` list
 - Sorting and server pagination
 - Page size selector and refresh
-- Column visibility picker
+- Column visibility picker with select-all and always-visible columns
 - Generic row templates and custom value selectors
 - Row click callback
 - Optional fixed grid height with a vertically scrollable body and sticky header
@@ -43,6 +43,23 @@ new GridColumn<Product>
     ValueSelector = product => product.Status
 };
 ```
+
+## Column visibility options
+
+Columns are hideable by default. Set `Hideable = false` for a column that users must not be able to hide; it remains visible even if old visibility settings in localStorage do not include it.
+
+```csharp
+new GridColumn<Product>
+{
+    ColumnName = "Id",
+    Title = "شناسه",
+    Hideable = false,
+    FilterType = FilterType.Numeric,
+    ValueSelector = product => product.Id
+};
+```
+
+The column picker includes a select-all option. `Visible` controls the initial visibility; users can subsequently show or hide any hideable column.
 
 ## Persist column visibility
 
