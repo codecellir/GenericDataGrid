@@ -3,6 +3,7 @@
 <MudPaper Outlined="true" Elevation="0" Class="gdg-root">
     <MudTable T="TItem" Items="@_items" Dense="@(Dense || Compact)" Class="@(Compact ? "gdg-compact" : null)" Hover="true" Bordered="true" Striped="true"
               Loading="@_loading" FixedHeader="true" Height="@Height" Breakpoint="Breakpoint.None"
+              Virtualize="@Virtualize" ItemSize="@EffectiveItemSize" OverscanCount="@Math.Max(0, OverscanCount)"
               RowClass="cursor-pointer" OnRowClick="HandleRowClick">
         <ToolBarContent>
             @if (ToolbarContent is not null)
@@ -10,6 +11,15 @@
                 @ToolbarContent
             }
             <MudSpacer />
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Success"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.FileDownload"
+                       Loading="@_exporting"
+                       Disabled="@_loading"
+                       OnClick="ExportExcelAsync">
+                خروجی Excel
+            </MudButton>
             <ColumnVisibilityPicker TItem="TItem" Columns="_orderedColumns" VisibleColumns="_visibleColumns"
                                     VisibleColumnsChanged="VisibilityChanged" ColumnOrderChanged="ColumnOrderChanged" />
             <MudTextField T="string" Value="_search" ValueChanged="SearchChanged"
@@ -52,6 +62,10 @@
     <PaginationComponent Selected="@_request.Pagination.Page" TotalPage="@_totalPages" TotalCount="@_totalCount"
                          PageSize="@_request.Pagination.PageSize" SelectedChanged="PageChanged"
                          PageSizeChanged="PageSizeChanged" OnRefresh="ReloadAsync" />
+    @if (_exportError is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="ma-2">@_exportError</MudAlert>
+    }
     @if (_error is not null)
     {
         <MudAlert Severity="Severity.Error" Class="ma-2">@_error</MudAlert>
