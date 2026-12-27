@@ -57,6 +57,25 @@ public sealed class ProductRepository
 
     private static IEnumerable<Product> Filter(IEnumerable<Product> source, string field, FilterOperation op, string value)
     {
+        // Numeric operators must compare numeric values, not their string representations.
+        // String comparison would make values such as "100" sort before "80".
+        if (field.Equals("id", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("price", StringComparison.OrdinalIgnoreCase) ||
+            field.Equals("stock", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!decimal.TryParse(value, System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture, out var numericValue))
+                return source;
+
+            return field.ToLowerInvariant() switch
+            {
+                "id" => source.Where(p => Compare(p.Id, numericValue, op)),
+                "price" => source.Where(p => Compare(p.Price, numericValue, op)),
+                "stock" => source.Where(p => Compare(p.Stock, numericValue, op)),
+                _ => source
+            };
+        }
+
         bool Match(string target) => op switch
         {
             FilterOperation.Equals => target.Equals(value, StringComparison.OrdinalIgnoreCase),
@@ -65,15 +84,25 @@ public sealed class ProductRepository
             FilterOperation.EndsWith => target.EndsWith(value, StringComparison.OrdinalIgnoreCase),
             _ => target.Contains(value, StringComparison.OrdinalIgnoreCase)
         };
+
         return field.ToLowerInvariant() switch
         {
-            "id" => source.Where(p => Match(p.Id.ToString())),
             "name" => source.Where(p => Match(p.Name)),
             "category" => source.Where(p => Match(p.Category)),
-            "price" => source.Where(p => Match(p.Price.ToString("0.##"))),
-            "stock" => source.Where(p => Match(p.Stock.ToString())),
             "active" => source.Where(p => Match(p.Active.ToString())),
             _ => source
         };
     }
+
+    private static bool Compare(decimal actual, decimal expected, FilterOperation op) => op switch
+    {
+        FilterOperation.Equals => actual == expected,
+        FilterOperation.NotEquals => actual != expected,
+        FilterOperation.GreaterThan => actual > expected,
+        FilterOperation.GreaterThanOrEqual => actual >= expected,
+        FilterOperation.LessThan => actual < expected,
+        FilterOperation.LessThanOrEqual => actual <= expected,
+        FilterOperation.Between => actual >= expected,
+        _ => actual == expected
+    };
 }
