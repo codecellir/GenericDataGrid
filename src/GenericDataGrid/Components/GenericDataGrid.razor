@@ -2,7 +2,7 @@
 
 <MudPaper Outlined="true" Elevation="0" Class="gdg-root">
     <MudTable T="TItem" Items="@_items" Dense="@Dense" Hover="true" Bordered="true" Striped="true"
-              Loading="@_loading" FixedHeader="true" Breakpoint="Breakpoint.None"
+              Loading="@_loading" FixedHeader="true" Height="@Height" Breakpoint="Breakpoint.None"
               RowClass="cursor-pointer" OnRowClick="HandleRowClick">
         <ToolBarContent>
             @if (ToolbarContent is not null)
