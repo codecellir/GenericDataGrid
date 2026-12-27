@@ -8,14 +8,14 @@ public sealed class ProductRepository
     private readonly List<Product> _data = Enumerable.Range(1, 150).Select(i => new Product
     {
         Id = i, Name = $"Product {i:000}", Category = new[] { "Hardware", "Office", "Electronics", "Home" }[(i - 1) % 4],
-        Price = 1250 + i * 37.5m, Stock = i * 7 % 83, Active = i % 5 != 0
+        Price = 1250 + i * 37.5m, Stock = i * 7 % 83, Active = i % 5 != 0, Status = (ProductStatus)((i - 1) % 3)
     }).ToList();
 
     public GridResult<Product> Query(int page, int pageSize, string search, string sortColumn, string sortOrder, string filters)
     {
         IEnumerable<Product> q = _data;
         if (!string.IsNullOrWhiteSpace(search))
-            q = q.Where(p => $"{p.Id} {p.Name} {p.Category} {p.Price} {p.Stock} {p.Active}".Contains(search, StringComparison.OrdinalIgnoreCase));
+            q = q.Where(p => $"{p.Id} {p.Name} {p.Category} {p.Price} {p.Stock} {p.Active} {p.Status}".Contains(search, StringComparison.OrdinalIgnoreCase));
 
         foreach (var encoded in filters.Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -41,6 +41,8 @@ public sealed class ProductRepository
             ("stock", "Desc") => q.OrderByDescending(p => p.Stock),
             ("active", "Acs") => q.OrderBy(p => p.Active),
             ("active", "Desc") => q.OrderByDescending(p => p.Active),
+            ("status", "Acs") => q.OrderBy(p => p.Status),
+            ("status", "Desc") => q.OrderByDescending(p => p.Status),
             _ => q.OrderBy(p => p.Id)
         };
 
@@ -90,6 +92,9 @@ public sealed class ProductRepository
             "name" => source.Where(p => Match(p.Name)),
             "category" => source.Where(p => Match(p.Category)),
             "active" => source.Where(p => Match(p.Active.ToString())),
+            "status" => source.Where(p => op == FilterOperation.NotEquals
+                ? !p.Status.ToString().Equals(value, StringComparison.OrdinalIgnoreCase)
+                : p.Status.ToString().Equals(value, StringComparison.OrdinalIgnoreCase)),
             _ => source
         };
     }
