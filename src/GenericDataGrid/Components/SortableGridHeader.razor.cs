@@ -2,6 +2,7 @@ using GenericDataGrid.Models;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 
 namespace GenericDataGrid.Components;
@@ -12,6 +13,9 @@ public partial class SortableGridHeader
     [Parameter, EditorRequired] public string ColumnName { get; set; } = "";
     [Parameter] public bool Sortable { get; set; } = true;
     [Parameter] public bool UseFilter { get; set; }
+    [Parameter] public bool Searchable { get; set; } = true;
+    [Parameter] public string? CurrentSearch { get; set; }
+    [Parameter] public EventCallback<(string ColumnName, string SearchTerm)> OnColumnSearchEvent { get; set; }
     [Parameter] public FilterType FilterType { get; set; } = FilterType.String;
     [Parameter] public Type? EnumType { get; set; }
     [Parameter] public string SortedColumn { get; set; } = "";
@@ -23,6 +27,7 @@ public partial class SortableGridHeader
     private FilterOperation _operation = FilterOperation.Contains;
     private string? _value;
     private string? _value2;
+    private string? _searchValue;
     private bool HasFilter => CurrentFilter is { IsActive: true };
     private string FilterIcon => HasFilter ? Icons.Material.Filled.FilterAlt : Icons.Material.Filled.FilterAltOff;
     private string SortIcon => SortedColumn != ColumnName ? Icons.Material.Filled.UnfoldMore :
@@ -60,6 +65,8 @@ public partial class SortableGridHeader
 
     protected override void OnParametersSet()
     {
+        _searchValue = CurrentSearch;
+
         if (CurrentFilter is not null)
         {
             _operation = CurrentFilter.Operation;
@@ -86,6 +93,18 @@ public partial class SortableGridHeader
     {
         var next = SortedColumn == ColumnName && SortedOrder == "Acs" ? "Desc" : "Acs";
         return OnSortEvent.InvokeAsync((next, ColumnName));
+    }
+
+    private Task SearchKeyUp(KeyboardEventArgs args) =>
+        args.Key == "Enter" ? ApplyColumnSearch() : Task.CompletedTask;
+
+    private Task ApplyColumnSearch() =>
+        OnColumnSearchEvent.InvokeAsync((ColumnName, _searchValue?.Trim() ?? ""));
+
+    private Task ClearColumnSearch()
+    {
+        _searchValue = "";
+        return OnColumnSearchEvent.InvokeAsync((ColumnName, ""));
     }
 
     private Task ApplyFilter() => OnFilterEvent.InvokeAsync(new FilterData
