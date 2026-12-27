@@ -5,7 +5,7 @@
 <MudContainer MaxWidth="MaxWidth.False" Class="pa-4">
     <MudText Typo="Typo.h4" Class="mb-2">GenericDataGrid Demo</MudText>
     <MudText Typo="Typo.body2" Class="mb-4">Filter and sort buttons are located in each column header. Requests are sent to the demo server API.</MudText>
-    <GenericDataGrid TItem="Product" Columns="_columns" LoadData="LoadData" RowClick="OnRowClick" VisibilityStorageKey="products-grid-columns" Height="500px" />
+    <GenericDataGrid TItem="Product" Columns="_columns" LoadData="LoadData" RowClick="OnRowClick" VisibilityStorageKey="products-grid-columns" Height="500px" Compact=false/>
     @if (_selected is not null)
     {
         <MudAlert Severity="Severity.Info" Class="mt-3">Selected product: @_selected.Name (ID @_selected.Id)</MudAlert>
