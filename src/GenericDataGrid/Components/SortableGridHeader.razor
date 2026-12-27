@@ -16,7 +16,7 @@
             <ChildContent>
                 <MudPaper Class="pa-3 gdg-filter-menu" Elevation="8">
                     <MudText Typo="Typo.subtitle2" Class="mb-2">@Title - Filter</MudText>
-                    <MudSelect T="FilterOperation" @bind-Value="_operation" Label="Operation" Dense="true" Margin="Margin.Dense">
+                    <MudSelect T="FilterOperation" @bind-Value="_operation" ToStringFunc="OperationText" Label="عملگر" Dense="true" Margin="Margin.Dense">
                         @foreach (var op in AvailableOperations)
                         {
                             <MudSelectItem T="FilterOperation" Value="@op">@OperationText(op)</MudSelectItem>
