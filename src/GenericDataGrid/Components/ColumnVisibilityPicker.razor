@@ -1,15 +1,58 @@
 @typeparam TItem
 
-<MudMenu Dense="true" Icon="@Icons.Material.Filled.ViewColumn" Label="Columns">
+<MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+    <ActivatorContent>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Default"
+                   StartIcon="@Icons.Material.Filled.ViewColumn"
+                   EndIcon="@Icons.Material.Filled.ExpandMore"
+                   Size="Size.Medium">
+            ستون‌ها
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Class="ms-2">
+                @SelectedCount / @Columns.Count
+            </MudChip>
+        </MudButton>
+    </ActivatorContent>
     <ChildContent>
-        <MudPaper Class="pa-3" Style="min-width:220px;max-height:360px;overflow:auto">
-            @foreach (var column in Columns)
-            {
+        <MudPaper Class="pa-3" Style="width:290px;max-height:420px;overflow-y:auto">
+            <MudStack Spacing="1">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                    <MudText Typo="Typo.subtitle1" Class="font-weight-bold">نمایش ستون‌ها</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@SelectedCount از @Columns.Count ستون</MudText>
+                </MudStack>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    ستون‌های موردنیاز همیشه در جدول باقی می‌مانند.
+                </MudText>
+                <MudDivider Class="my-2" />
                 <MudCheckBox T="bool"
-                             Label="@column.Title"
-                             Value="@VisibleColumns.Contains(column.ColumnName)"
-                             ValueChanged="@((bool value) => OnColumnCheckedChanged(column.ColumnName, value))" />
-            }
+                             Value="@AllSelected"
+                             ValueChanged="OnSelectAllChanged"
+                             Label="انتخاب همه ستون‌ها"
+                             Color="Color.Primary"
+                             Dense="true"
+                             Disabled="@(!HideableColumns.Any())" />
+                <MudDivider Class="my-1" />
+                @foreach (var column in Columns)
+                {
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="px-1">
+                        <MudCheckBox T="bool"
+                                     Value="@IsVisible(column)"
+                                     ValueChanged="@((bool value) => OnColumnCheckedChanged(column.ColumnName, value))"
+                                     Label="@column.Title"
+                                     Color="Color.Primary"
+                                     Dense="true"
+                                     Disabled="@(!column.Hideable)" />
+                        @if (!column.Hideable)
+                        {
+                            <MudTooltip Text="این ستون همیشه نمایش داده می‌شود">
+                                <MudIcon Icon="@Icons.Material.Filled.Lock"
+                                         Size="Size.Small"
+                                         Color="Color.Secondary" />
+                            </MudTooltip>
+                        }
+                    </MudStack>
+                }
+            </MudStack>
         </MudPaper>
     </ChildContent>
 </MudMenu>
