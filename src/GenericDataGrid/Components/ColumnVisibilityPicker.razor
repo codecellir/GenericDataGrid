@@ -48,7 +48,8 @@
                 <MudStack Spacing="0" Class="column-picker-list">
                     @for (var i = 0; i < Columns.Count; i++)
                     {
-                        var column = Columns[i];
+                        var index = i;
+                        var column = Columns[index];
                         <MudStack @key="column.ColumnName"
                                   Row="true"
                                   AlignItems="AlignItems.Center"
@@ -68,15 +69,15 @@
                                     <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp"
                                                    Size="Size.Small"
                                                    Color="Color.Default"
-                                                   Disabled="@(!CanMoveUp(i))"
+                                                   Disabled="@(!CanMoveUp(index))"
                                                    Title="انتقال به بالا"
-                                                   OnClick="@(() => MoveColumn(i, -1))" />
+                                                   OnClick="@(() => MoveColumn(index, -1))" />
                                     <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown"
                                                    Size="Size.Small"
                                                    Color="Color.Default"
-                                                   Disabled="@(!CanMoveDown(i))"
+                                                   Disabled="@(!CanMoveDown(index))"
                                                    Title="انتقال به پایین"
-                                                   OnClick="@(() => MoveColumn(i, 1))" />
+                                                   OnClick="@(() => MoveColumn(index, 1))" />
                                 }
                                 else
                                 {
@@ -144,5 +145,10 @@
 
     .column-picker-lock {
         margin-inline-end: 8px;
+    }
+
+    .column-picker-actions {
+        flex-shrink: 0;
+        margin-inline-start: 4px;
     }
 </style>
