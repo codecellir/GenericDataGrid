@@ -62,6 +62,28 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private string EffectiveSelectedRowColor =>
         string.IsNullOrWhiteSpace(Options.SelectedRowColor) ? "#E3F2FD" : Options.SelectedRowColor;
 
+    private string? EffectiveSortDescription
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_sortColumn) || string.IsNullOrWhiteSpace(_sortOrder))
+                return null;
+
+            var columnTitle = _orderedColumns.FirstOrDefault(
+                column => string.Equals(column.ColumnName, _sortColumn, StringComparison.OrdinalIgnoreCase))?.Title
+                ?? _sortColumn;
+
+            var direction = _sortOrder.Equals("Acs", StringComparison.OrdinalIgnoreCase) ||
+                            _sortOrder.Equals("Asc", StringComparison.OrdinalIgnoreCase)
+                ? "صعودی"
+                : _sortOrder.Equals("Desc", StringComparison.OrdinalIgnoreCase)
+                    ? "نزولی"
+                    : _sortOrder;
+
+            return $"{columnTitle}: {direction}";
+        }
+    }
+
     private string GetRowClass(TItem item, int rowNumber)
     {
         var isSelected = Options.EnableMultiSelect
@@ -299,6 +321,17 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             await ReloadAsync();
             await PersistSettingsAsync();
         }
+    }
+
+    private async Task ClearSearchAsync()
+    {
+        if (string.IsNullOrEmpty(_search))
+            return;
+
+        _search = string.Empty;
+        _request.Pagination = _request.Pagination with { Page = 1 };
+        await ReloadAsync();
+        await PersistSettingsAsync();
     }
 
     private async Task PageChanged(int page)
