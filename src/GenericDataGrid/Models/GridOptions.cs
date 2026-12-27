@@ -1,7 +1,7 @@
 namespace GenericDataGrid.Models;
 
 /// <summary>
-/// Optional features for the generic data grid.
+/// Optional features and visual settings for the generic data grid.
 /// </summary>
 public sealed class GridOptions
 {
@@ -10,4 +10,10 @@ public sealed class GridOptions
     /// Disabled by default.
     /// </summary>
     public bool EnableExcelExport { get; set; }
+
+    /// <summary>
+    /// Background color applied to the currently selected row.
+    /// Accepts any valid CSS color value. Defaults to a light blue.
+    /// </summary>
+    public string SelectedRowColor { get; set; } = "#E3F2FD";
 }
