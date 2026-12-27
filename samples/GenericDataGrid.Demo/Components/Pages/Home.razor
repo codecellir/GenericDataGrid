@@ -21,7 +21,7 @@
         new() { ColumnName = "Category", Title = "دسته", FilterType = FilterType.EnumString, ValueSelector = p => p.Category },
         new() { ColumnName = "Price", Title = "قیمت", FilterType = FilterType.Numeric, ValueSelector = p => $"{p.Price:N0} IRR" },
         new() { ColumnName = "Stock", Title = "موجودی", FilterType = FilterType.Numeric, ValueSelector = p => p.Stock },
-        new() { ColumnName = "Active", Title = "فعال", FilterType = FilterType.Boolean, Template = p => @<BooleanStatusIcon Value="@p.Active" /> },
+        new() { ColumnName = "Active", Title = "فعال", FilterType = FilterType.Boolean, Template = p => @<BooleanStatusIcon Value="@p.Active" />, ValueSelector = p => p.Active },
         new() { ColumnName = "Status", Title = "وضعیت کالا", FilterType = FilterType.Enum, EnumType = typeof(ProductStatus), ValueSelector = p => p.Status.GetDisplayName() }
     ];
 
