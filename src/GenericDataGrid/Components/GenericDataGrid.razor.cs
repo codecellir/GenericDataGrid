@@ -373,7 +373,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
             const int excelMaxRows = 1_048_576;
             var totalRows = Math.Min((long)firstResult.TotalCount, excelMaxRows - 1L);
-            var totalPages = (int)Math.Ceiling(totalRows / pageSize);
+            var totalPages = (int)Math.Ceiling((decimal)(totalRows / pageSize));
 
             tempFilePath = Path.Combine(Path.GetTempPath(), $"GenericDataGrid_{Guid.NewGuid():N}.xlsx");
             await using (var fileStream = new FileStream(
