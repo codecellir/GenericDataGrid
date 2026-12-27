@@ -28,6 +28,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter] public int OverscanCount { get; set; } = 3;
     [Parameter] public string? Height { get; set; }
     [Parameter] public int InitialPageSize { get; set; } = 10;
+    [Parameter] public int[] PageSizes { get; set; } = [10, 20, 50, 100];
     [Parameter] public int ExportPageSize { get; set; } = 500;
     [Parameter] public GridOptions Options { get; set; } = new();
     [Parameter] public string? VisibilityStorageKey { get; set; }
