@@ -49,6 +49,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private string _sortColumn = "";
     private string _sortOrder = "";
     private readonly Dictionary<string, FilterData> _filters = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _columnSearches = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _visibleColumns = new(StringComparer.OrdinalIgnoreCase);
     private bool _visibilityInitialized;
     private GridRequest _request = new();
@@ -104,6 +105,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         public string? SortColumn { get; set; }
         public string? SortOrder { get; set; }
         public List<FilterData>? Filters { get; set; }
+        public Dictionary<string, string>? ColumnSearches { get; set; }
     }
 
     protected override void OnParametersSet()
@@ -171,6 +173,15 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                                 _filters[filter.ColumnName] = filter;
                         }
 
+                        _columnSearches.Clear();
+                        var searchableColumns = Columns.Where(c => c.Searchable)
+                            .Select(c => c.ColumnName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                        foreach (var search in settings.ColumnSearches ?? [])
+                        {
+                            if (searchableColumns.Contains(search.Key) && !string.IsNullOrWhiteSpace(search.Value))
+                                _columnSearches[search.Key] = search.Value;
+                        }
+
                         var pageSize = settings.PageSize.GetValueOrDefault(InitialPageSize);
                         _request = new GridRequest
                         {
@@ -179,7 +190,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                                 Math.Max(1, pageSize),
                                 _search),
                             Sort = new(_sortOrder, _sortColumn),
-                            Filters = _filters.Values.ToList()
+                            Filters = _filters.Values.ToList(),
+                            ColumnSearches = new(_columnSearches, StringComparer.OrdinalIgnoreCase)
                         };
                     }
                 }
@@ -224,7 +236,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             SearchTerm = _search,
             SortColumn = _sortColumn,
             SortOrder = _sortOrder,
-            Filters = _filters.Values.Where(f => f.IsActive).ToList()
+            Filters = _filters.Values.Where(f => f.IsActive).ToList(),
+            ColumnSearches = new(_columnSearches, StringComparer.OrdinalIgnoreCase)
         };
 
         var json = JsonSerializer.Serialize(settings);
@@ -262,6 +275,26 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private FilterData? GetFilter(string columnName) => _filters.TryGetValue(columnName, out var filter) ? filter : null;
 
+    private string? GetColumnSearch(string columnName) =>
+        _columnSearches.TryGetValue(columnName, out var search) ? search : null;
+
+    private async Task ColumnSearchChanged((string ColumnName, string SearchTerm) search)
+    {
+        var column = Columns.FirstOrDefault(c =>
+            c.Searchable && c.ColumnName.Equals(search.ColumnName, StringComparison.OrdinalIgnoreCase));
+        if (column is null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(search.SearchTerm))
+            _columnSearches.Remove(search.ColumnName);
+        else
+            _columnSearches[search.ColumnName] = search.SearchTerm.Trim();
+
+        _request.Pagination = _request.Pagination with { Page = 1 };
+        await ReloadAsync();
+        await PersistSettingsAsync();
+    }
+
     private async Task ReloadAsync()
     {
         if (_loading) return;
@@ -276,7 +309,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             {
                 Pagination = new(_request.Pagination.Page, _request.Pagination.PageSize, _search),
                 Sort = new(_sortOrder, _sortColumn),
-                Filters = _filters.Values.Where(f => f.IsActive).ToList()
+                Filters = _filters.Values.Where(f => f.IsActive).ToList(),
+                ColumnSearches = new(_columnSearches, StringComparer.OrdinalIgnoreCase)
             };
             var result = await LoadDataSafelyAsync(_request);
             _items = result.Items.ToList();
@@ -408,6 +442,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             var searchSnapshot = _search;
             var sortColumnSnapshot = _sortColumn;
             var sortOrderSnapshot = _sortOrder;
+            var columnSearchesSnapshot = new Dictionary<string, string>(_columnSearches, StringComparer.OrdinalIgnoreCase);
             var filtersSnapshot = _filters.Values
                 .Where(f => f.IsActive)
                 .Select(f => new FilterData
@@ -422,7 +457,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                 .ToList();
 
             var firstResult = await LoadDataSafelyAsync(CreateExportRequest(
-                1, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot));
+                1, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot, columnSearchesSnapshot));
 
             const int excelMaxRows = 1_048_576;
             var totalRows = Math.Min((long)firstResult.TotalCount, excelMaxRows - 1L);
@@ -452,7 +487,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                     for (var page = 2; page <= totalPages && nextRow <= excelMaxRows; page++)
                     {
                         var result = await LoadDataSafelyAsync(CreateExportRequest(
-                            page, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot));
+                            page, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot, columnSearchesSnapshot));
 
                         writtenRows = WriteExcelRows(writer, nextRow, exportColumns, result.Items, totalRows - (nextRow - 2));
                         nextRow += writtenRows;
@@ -504,11 +539,13 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         string search,
         string sortColumn,
         string sortOrder,
-        List<FilterData> filters) => new()
+        List<FilterData> filters,
+        Dictionary<string, string> columnSearches) => new()
     {
         Pagination = new(page, pageSize, search),
         Sort = new(sortOrder, sortColumn),
-        Filters = filters
+        Filters = filters,
+        ColumnSearches = columnSearches
     };
 
     private static int WriteExcelRows(
