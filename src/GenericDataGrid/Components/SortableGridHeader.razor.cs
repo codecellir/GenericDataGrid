@@ -66,6 +66,20 @@ public partial class SortableGridHeader
             _value = CurrentFilter.Value;
             _value2 = CurrentFilter.Value2;
         }
+        else
+        {
+            _operation = FilterType is FilterType.Enum or FilterType.Boolean
+                ? FilterOperation.Equals
+                : FilterOperation.Contains;
+            _value = null;
+            _value2 = null;
+        }
+
+        if (FilterType is FilterType.Enum or FilterType.Boolean &&
+            _operation is not (FilterOperation.Equals or FilterOperation.NotEquals))
+        {
+            _operation = FilterOperation.Equals;
+        }
     }
 
     private Task ToggleSort()
