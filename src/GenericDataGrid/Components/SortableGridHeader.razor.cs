@@ -1,4 +1,6 @@
 using GenericDataGrid.Models;
+using System.ComponentModel.DataAnnotations;
+using System.Reflection;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 
@@ -33,6 +35,13 @@ public partial class SortableGridHeader
         FilterType.Enum or FilterType.Boolean => [FilterOperation.Equals, FilterOperation.NotEquals],
         _ => [FilterOperation.Contains, FilterOperation.Equals, FilterOperation.NotEquals, FilterOperation.StartsWith, FilterOperation.EndsWith]
     };
+
+    private string EnumDisplayName(string name)
+    {
+        if (EnumType is null) return name;
+        var field = EnumType.GetField(name);
+        return field?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? name;
+    }
 
     private static string OperationText(FilterOperation op) => op switch
     {
