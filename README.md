@@ -1,4 +1,4 @@
-# GenericDataGrid Rebuild — .NET 10 / MudBlazor 8.15
+# GenericDataGrid — .NET 11 / MudBlazor 9.17
 
 This solution contains a reusable Razor Class Library and a real Blazor Server sample that uses it.
 
@@ -128,6 +128,21 @@ Set `SettingsStorageKey` to persist the grid's complete user state in browser `l
 ```
 
 Use a different key for each independent grid instance. The existing `VisibilityStorageKey` parameter remains supported as a backward-compatible fallback. Existing stored visibility arrays and the previous visibility/order JSON object can still be restored. An empty visible-column selection is preserved. Settings are stored only when one of these keys is provided.
+
+## Pagination and toolbar
+
+The grid includes a page-size selector (10, 20, 50 and 100 by default), a manual refresh button, and a visible record range. Customize the available page sizes through `PageSizes`:
+
+```razor
+<GenericDataGrid TItem="Product"
+                 Columns="_columns"
+                 LoadData="LoadData"
+                 InitialPageSize="20"
+                 PageSizes="@(new[] { 20, 50, 100, 200 })"
+                 Options="@(new GridOptions { EnableMultiSelect = true })" />
+```
+
+When multi-select is enabled, the toolbar displays the selected-row count. The search field shows a clear button whenever it contains text. The active sort column and direction are also shown in the toolbar.
 
 ## Virtualization
 
