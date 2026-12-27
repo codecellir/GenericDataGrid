@@ -27,7 +27,7 @@
                         <MudSelect T="string" @bind-Value="_value" Label="Value" Dense="true" Margin="Margin.Dense">
                             @foreach (var name in Enum.GetNames(EnumType))
                             {
-                                <MudSelectItem T="string" Value="@name">@name</MudSelectItem>
+                                <MudSelectItem T="string" Value="@name">@EnumDisplayName(name)</MudSelectItem>
                             }
                         </MudSelect>
                     }
