@@ -5,13 +5,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
     <Title>GenericDataGrid</Title>
-    <Version>0.0.2</Version>
+    <Version>0.0.3</Version>
     <Authors>Sohrab Gheisari</Authors>
     <Company>codecell.ir</Company>
     <Description>an extended MudTable</Description>
   </PropertyGroup>
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="MudBlazor" Version="9.17.0" />
     <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
   </ItemGroup>
