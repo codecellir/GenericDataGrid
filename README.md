@@ -22,7 +22,7 @@ Each column header contains:
 - Optional `Compact` mode for reduced row height, cell padding and typography
 - Optional MudTable virtualization with configurable row size and overscan
 - Full grid-state persistence (columns, order, search, filters, sorting, page and page size)
-- Excel export of all server-side pages matching the current search, filters and sort
+- Optional Excel export (disabled by default), enabled through GridOptions
 
 ## Enum filters with DisplayAttribute
 
@@ -106,9 +106,19 @@ Virtualization uses MudTable's built-in `Virtualize`, `ItemSize` and `OverscanCo
 
 ## Excel export
 
-The toolbar's Excel button exports every page matching the current search, active filters and sort order. It exports the currently visible columns in their displayed order. The component requests data in batches using `ExportPageSize` (default 100), so the export is not limited to the currently displayed page.
+Excel export is disabled by default. Enable it explicitly through the Options parameter:
 
-For columns rendered with a custom `Template`, also provide `ValueSelector` if that column should contain a value in Excel:
+```razor
+<GenericDataGrid TItem="Product"
+                 Columns="_columns"
+                 LoadData="LoadData"
+                 Options="@(new GridOptions { EnableExcelExport = true })"
+                 ExportPageSize="500" />
+```
+
+The toolbar button exports all server-side pages matching the current search, active filters and sort order. It exports visible columns in their current order. ExportPageSize controls the batch size (default 500; maximum 5000).
+
+For columns rendered with a custom Template, also provide ValueSelector if that column should contain a value in Excel:
 
 ```csharp
 new GridColumn<Product>
@@ -120,8 +130,9 @@ new GridColumn<Product>
 };
 ```
 
-The export is generated with ClosedXML. The consuming application's `LoadData` implementation must honor the page, search, filters and sort fields in `GridRequest` for all exported pages.
+The export uses the Open XML SDK and writes worksheet rows incrementally to a temporary file. Only one data batch is held at a time; it avoids keeping a complete ClosedXML workbook in server memory and avoids Base64 expansion during transfer. The browser still needs memory for the downloaded file. Excel's worksheet row limit is respected (1,048,576 rows including the header). Dates are exported as readable text; numeric and boolean values retain their Excel data types.
 
+The consuming application's LoadData implementation must honor page, search, filters and sort fields in GridRequest for every requested batch. For very large exports, use a stable sort (include a unique tie-breaker in the server query) so records do not move between batches while the export is running.
 ## Run
 Open `GenericDataGrid.sln`, choose `GenericDataGrid.Demo` as startup project, then run.
 Sample API: `/api/products`. Repository applies search, filters, sort and pagination server-side.
