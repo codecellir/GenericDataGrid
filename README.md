@@ -95,6 +95,38 @@ The selected-row color is a component configuration value; it is not included in
 - Full grid-state persistence (columns, order, search, filters, sorting, page and page size)
 - Optional Excel export (disabled by default), enabled through GridOptions
 
+## Column-level search
+
+Each searchable column has its own search control in the column header. Set `Searchable = false` to disable it for a specific column. The grid sends active searches through `GridRequest.ColumnSearches` as a dictionary keyed by `ColumnName`; the consuming API is responsible for applying these terms to its query.
+
+The search control adapts to the column type:
+
+- `FilterType.Boolean`: a selector with **همه / بلی / خیر**. The values sent to the server are `true` and `false`.
+- `FilterType.Enum`: a selector populated from `EnumType`. Labels use `DisplayAttribute` when available, while the submitted values are the enum member names (for example, `Available`). The server can match either the member name or its display label.
+- `FilterType.EnumString`: remains a text search because it represents string values rather than a CLR enum.
+- Other types: a text input; the server decides how to interpret the entered term.
+
+Example:
+
+```csharp
+new GridColumn<Product>
+{
+    ColumnName = "Active",
+    Title = "فعال",
+    FilterType = FilterType.Boolean,
+    Searchable = true
+};
+
+new GridColumn<Product>
+{
+    ColumnName = "Status",
+    Title = "وضعیت کالا",
+    FilterType = FilterType.Enum,
+    EnumType = typeof(ProductStatus),
+    Searchable = true
+};
+```
+
 ## Enum filters with DisplayAttribute
 
 For enum columns, set `FilterType.Enum` and provide the enum CLR type through `EnumType`. The filter dropdown displays each member's `DisplayAttribute.Name` (or its enum member name when no Display attribute exists). The selected filter value sent in `FilterData.Value` remains the enum member name, so the server-side query should filter by that underlying name/value rather than the translated label.
@@ -228,6 +260,7 @@ The grid passes `GridRequest` containing:
 - `PaginationRequestModel(Page, PageSize, SearchTerm)`
 - `SortQuery(SortOrder, SortColumn)` with ascending `Acs`
 - `List<FilterData>` containing `ColumnName`, `Type`, `Operation`, `Value`, `Value2`, `IsActive`
+- `Dictionary<string, string> ColumnSearches` mapping each searched column name to its search term
 - `Dictionary<string, string> ColumnSearches` mapping each column name to its search term (empty values remove that column's search)
 
 A `dotnet build` has not been run for this revision.
