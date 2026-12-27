@@ -19,6 +19,19 @@ Each column header contains:
 - Generic row templates and custom value selectors
 - Row click callback
 
+## Persist column visibility
+
+Set `VisibilityStorageKey` on each grid instance to persist its selected columns in browser `localStorage`:
+
+```razor
+<GenericDataGrid TItem="Product"
+                 Columns="_columns"
+                 LoadData="LoadData"
+                 VisibilityStorageKey="products-grid-columns" />
+```
+
+Use a different key for each grid whose column selection should be stored independently. If the key is omitted or empty, column visibility is not persisted. An empty selection (all columns hidden) is also persisted correctly.
+
 ## Run
 Open `GenericDataGrid.sln`, choose `GenericDataGrid.Demo` as startup project, then run.
 Sample API: `/api/products`. Repository applies search, filters, sort and pagination server-side.
