@@ -46,8 +46,9 @@
                 <MudDivider Class="my-1" />
 
                 <MudStack Spacing="0" Class="column-picker-list">
-                    @foreach (var column in Columns)
+                    @for (var i = 0; i < Columns.Count; i++)
                     {
+                        var column = Columns[i];
                         <MudStack @key="column.ColumnName"
                                   Row="true"
                                   AlignItems="AlignItems.Center"
@@ -61,16 +62,35 @@
                                          Dense="true"
                                          Size="Size.Small"
                                          Disabled="@(!column.Hideable)" />
-                            @if (!column.Hideable)
-                            {
-                                <MudTooltip Text="این ستون همیشه نمایش داده می‌شود">
-                                    <MudIcon Icon="@Icons.Material.Filled.Lock"
-                                             Size="Size.Small"
-                                             Color="Color.Secondary"
-                                             Class="column-picker-lock" />
-                                </MudTooltip>
-                            }
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0" Class="column-picker-actions">
+                                @if (column.Reorderable)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp"
+                                                   Size="Size.Small"
+                                                   Color="Color.Default"
+                                                   Disabled="@(!CanMoveUp(i))"
+                                                   Title="انتقال به بالا"
+                                                   OnClick="@(() => MoveColumn(i, -1))" />
+                                    <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown"
+                                                   Size="Size.Small"
+                                                   Color="Color.Default"
+                                                   Disabled="@(!CanMoveDown(i))"
+                                                   Title="انتقال به پایین"
+                                                   OnClick="@(() => MoveColumn(i, 1))" />
+                                }
+                                else
+                                {
+                                    <MudTooltip Text="جایگاه این ستون ثابت است">
+                                        <MudIcon Icon="@Icons.Material.Filled.PushPin"
+                                                 Size="Size.Small"
+                                                 Color="Color.Primary"
+                                                 Class="column-picker-lock" />
+                                    </MudTooltip>
+                                }
+                            </MudStack>
                         </MudStack>
+                    }
+                </MudStack>
                     }
                 </MudStack>
             </MudStack>
