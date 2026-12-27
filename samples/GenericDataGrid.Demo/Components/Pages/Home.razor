@@ -5,7 +5,7 @@
 <MudContainer MaxWidth="MaxWidth.False" Class="pa-4">
     <MudText Typo="Typo.h4" Class="mb-2">GenericDataGrid Demo</MudText>
     <MudText Typo="Typo.body2" Class="mb-4">Filter and sort buttons are located in each column header. Requests are sent to the demo server API.</MudText>
-    <GenericDataGrid TItem="Product" Columns="_columns" LoadData="LoadData" RowClick="OnRowClick" VisibilityStorageKey="products-grid-columns" />
+    <GenericDataGrid TItem="Product" Columns="_columns" LoadData="LoadData" RowClick="OnRowClick" VisibilityStorageKey="products-grid-columns" Height="500px" />
     @if (_selected is not null)
     {
         <MudAlert Severity="Severity.Info" Class="mt-3">Selected product: @_selected.Name (ID @_selected.Id)</MudAlert>
@@ -16,12 +16,12 @@
     private Product? _selected;
     private readonly List<GridColumn<Product>> _columns =
     [
-        new() { ColumnName = "Id", Title = "ID", FilterType = FilterType.Numeric, ValueSelector = p => p.Id },
-        new() { ColumnName = "Name", Title = "Product", FilterType = FilterType.String, ValueSelector = p => p.Name },
-        new() { ColumnName = "Category", Title = "Category", FilterType = FilterType.EnumString, ValueSelector = p => p.Category },
-        new() { ColumnName = "Price", Title = "Price", FilterType = FilterType.Numeric, ValueSelector = p => $"{p.Price:N0} IRR" },
-        new() { ColumnName = "Stock", Title = "Stock", FilterType = FilterType.Numeric, ValueSelector = p => p.Stock },
-        new() { ColumnName = "Active", Title = "Status", FilterType = FilterType.Boolean, ValueSelector = p => p.Active ? "Active" : "Inactive" }
+        new() { ColumnName = "Id", Title = "شناسه", FilterType = FilterType.Numeric, ValueSelector = p => p.Id },
+        new() { ColumnName = "Name", Title = "نام", FilterType = FilterType.String, ValueSelector = p => p.Name },
+        new() { ColumnName = "Category", Title = "دسته", FilterType = FilterType.EnumString, ValueSelector = p => p.Category },
+        new() { ColumnName = "Price", Title = "قیمت", FilterType = FilterType.Numeric, ValueSelector = p => $"{p.Price:N0} IRR" },
+        new() { ColumnName = "Stock", Title = "موجودی", FilterType = FilterType.Numeric, ValueSelector = p => p.Stock },
+        new() { ColumnName = "Active", Title = "فعال", FilterType = FilterType.Boolean, ValueSelector = p => p.Active ? "Active" : "Inactive" }
     ];
 
     private async Task<GridResult<Product>> LoadData(GridRequest request)
