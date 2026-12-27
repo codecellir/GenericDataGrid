@@ -1,58 +1,122 @@
 @typeparam TItem
 
-<MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+<MudMenu Dense="true"
+         AnchorOrigin="Origin.BottomRight"
+         TransformOrigin="Origin.TopRight">
     <ActivatorContent>
         <MudButton Variant="Variant.Outlined"
                    Color="Color.Default"
                    StartIcon="@Icons.Material.Filled.ViewColumn"
-                   EndIcon="@Icons.Material.Filled.ExpandMore"
-                   Size="Size.Medium">
+                   Size="Size.Small"
+                   Class="column-picker-trigger">
             ستون‌ها
-            <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Class="ms-2">
-                @SelectedCount / @Columns.Count
+            <MudChip T="string"
+                     Size="Size.Small"
+                     Variant="Variant.Filled"
+                     Color="Color.Primary"
+                     Class="column-picker-count">
+                @SelectedCount/@Columns.Count
             </MudChip>
         </MudButton>
     </ActivatorContent>
     <ChildContent>
-        <MudPaper Class="pa-3" Style="width:290px;max-height:420px;overflow-y:auto">
+        <MudPaper Class="column-picker-panel pa-2" Elevation="8">
             <MudStack Spacing="1">
-                <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
-                    <MudText Typo="Typo.subtitle1" Class="font-weight-bold">نمایش ستون‌ها</MudText>
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">@SelectedCount از @Columns.Count ستون</MudText>
+                <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="px-1">
+                    <MudText Typo="Typo.subtitle2" Class="font-weight-bold">نمایش ستون‌ها</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@SelectedCount از @Columns.Count</MudText>
                 </MudStack>
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    ستون‌های موردنیاز همیشه در جدول باقی می‌مانند.
-                </MudText>
-                <MudDivider Class="my-2" />
-                <MudCheckBox T="bool"
-                             Value="@AllSelected"
-                             ValueChanged="OnSelectAllChanged"
-                             Label="انتخاب همه ستون‌ها"
-                             Color="Color.Primary"
-                             Dense="true"
-                             Disabled="@(!HideableColumns.Any())" />
+
+                <MudButton Variant="Variant.Text"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           StartIcon="@(AllSelected ? Icons.Material.Filled.DoneAll : Icons.Material.Outlined.SelectAll)"
+                           Class="column-picker-select-all"
+                           Disabled="@(!HideableColumns.Any())"
+                           OnClick="@(() => OnSelectAllChanged(!AllSelected))">
+                    @(AllSelected ? "همه ستون‌ها انتخاب شده‌اند" : "انتخاب همه ستون‌ها")
+                </MudButton>
+
                 <MudDivider Class="my-1" />
-                @foreach (var column in Columns)
-                {
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="px-1">
-                        <MudCheckBox T="bool"
-                                     Value="@IsVisible(column)"
-                                     ValueChanged="@((bool value) => OnColumnCheckedChanged(column.ColumnName, value))"
-                                     Label="@column.Title"
-                                     Color="Color.Primary"
-                                     Dense="true"
-                                     Disabled="@(!column.Hideable)" />
-                        @if (!column.Hideable)
-                        {
-                            <MudTooltip Text="این ستون همیشه نمایش داده می‌شود">
-                                <MudIcon Icon="@Icons.Material.Filled.Lock"
+
+                <MudStack Spacing="0" Class="column-picker-list">
+                    @foreach (var column in Columns)
+                    {
+                        <MudStack @key="column.ColumnName"
+                                  Row="true"
+                                  AlignItems="AlignItems.Center"
+                                  Justify="Justify.SpaceBetween"
+                                  Class="column-picker-item">
+                            <MudCheckBox T="bool"
+                                         Value="@IsVisible(column)"
+                                         ValueChanged="@((bool value) => OnColumnCheckedChanged(column.ColumnName, value))"
+                                         Label="@column.Title"
+                                         Color="Color.Primary"
+                                         Dense="true"
                                          Size="Size.Small"
-                                         Color="Color.Secondary" />
-                            </MudTooltip>
-                        }
-                    </MudStack>
-                }
+                                         Disabled="@(!column.Hideable)" />
+                            @if (!column.Hideable)
+                            {
+                                <MudTooltip Text="این ستون همیشه نمایش داده می‌شود">
+                                    <MudIcon Icon="@Icons.Material.Filled.Lock"
+                                             Size="Size.Small"
+                                             Color="Color.Secondary"
+                                             Class="column-picker-lock" />
+                                </MudTooltip>
+                            }
+                        </MudStack>
+                    }
+                </MudStack>
             </MudStack>
         </MudPaper>
     </ChildContent>
 </MudMenu>
+
+<style>
+    .column-picker-trigger {
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .column-picker-count {
+        height: 20px;
+        min-width: 32px;
+        margin-inline-start: 4px;
+        padding-inline: 6px;
+        font-size: 0.7rem;
+    }
+
+    .column-picker-panel {
+        width: 250px;
+        max-height: 340px;
+        overflow-y: auto;
+        border: 1px solid var(--mud-palette-divider);
+        border-radius: 10px;
+    }
+
+    .column-picker-select-all {
+        justify-content: flex-start;
+        min-height: 32px;
+        padding-inline: 8px;
+        font-size: 0.8rem;
+    }
+
+    .column-picker-list {
+        max-height: 250px;
+        overflow-y: auto;
+    }
+
+    .column-picker-item {
+        min-height: 34px;
+        padding-inline: 6px;
+        border-radius: 6px;
+    }
+
+    .column-picker-item:hover {
+        background: var(--mud-palette-action-default-hover);
+    }
+
+    .column-picker-lock {
+        margin-inline-end: 8px;
+    }
+</style>
