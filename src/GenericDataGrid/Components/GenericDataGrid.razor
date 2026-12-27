@@ -47,12 +47,11 @@
             }
         </RowTemplate>
         <NoRecordsContent><MudText Class="pa-4">رکوردی یافت نشد.</MudText></NoRecordsContent>
-        <PagerContent>
-            <PaginationComponent Selected="@_request.Pagination.Page" TotalPage="@_totalPages" TotalCount="@_totalCount"
-                                 PageSize="@_request.Pagination.PageSize" SelectedChanged="PageChanged"
-                                 PageSizeChanged="PageSizeChanged" OnRefresh="ReloadAsync" />
-        </PagerContent>
+
     </MudTable>
+    <PaginationComponent Selected="@_request.Pagination.Page" TotalPage="@_totalPages" TotalCount="@_totalCount"
+                         PageSize="@_request.Pagination.PageSize" SelectedChanged="PageChanged"
+                         PageSizeChanged="PageSizeChanged" OnRefresh="ReloadAsync" />
     @if (_error is not null)
     {
         <MudAlert Severity="Severity.Error" Class="ma-2">@_error</MudAlert>
