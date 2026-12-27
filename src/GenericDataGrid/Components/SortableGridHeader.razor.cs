@@ -46,8 +46,8 @@ public partial class SortableGridHeader
     private static string OperationText(FilterOperation op) => op switch
     {
         FilterOperation.Contains => "شامل",
-        FilterOperation.Equals => "مساوی",
-        FilterOperation.NotEquals => "نامساوی",
+        FilterOperation.Equals => "برابر باشد",
+        FilterOperation.NotEquals => "برابر نباشد",
         FilterOperation.GreaterThan => "بزرگ‌تر از",
         FilterOperation.GreaterThanOrEqual => "بزرگ‌تر یا مساوی",
         FilterOperation.LessThan => "کوچک‌تر از",
