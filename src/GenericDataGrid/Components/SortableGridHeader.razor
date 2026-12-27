@@ -7,11 +7,12 @@
     @if (UseFilter)
     {
         <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
-            <ActivatorContent>
+            <ActivatorContent Context="menu">
                 <MudIconButton Size="Size.Small"
                                Icon="@FilterIcon"
                                Color="@(HasFilter ? Color.Primary : Color.Default)"
-                               Title="Filter column" />
+                               Title="Filter column"
+                               OnClick="@(() => menu.ToggleAsync())" />
             </ActivatorContent>
             <ChildContent>
                 <MudPaper Class="pa-3 gdg-filter-menu" Elevation="8">
