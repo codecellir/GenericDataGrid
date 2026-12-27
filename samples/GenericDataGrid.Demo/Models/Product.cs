@@ -24,3 +24,14 @@ public enum ProductStatus
     [Display(Name = "به‌زودی")]
     ComingSoon
 }
+
+public static class ProductStatusExtensions
+{
+    public static string GetDisplayName(this ProductStatus status)
+    {
+        var field = typeof(ProductStatus).GetField(status.ToString());
+        return field?.GetCustomAttributes(typeof(DisplayAttribute), false)
+            .Cast<DisplayAttribute>()
+            .FirstOrDefault()?.GetName() ?? status.ToString();
+    }
+}
