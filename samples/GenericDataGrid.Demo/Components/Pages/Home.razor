@@ -10,19 +10,22 @@
                      LoadData="LoadData"
                      RowClick="OnRowClick"
                      SettingsStorageKey="products-grid-settings"
-                     Options="@(new GridOptions { EnableExcelExport = true })"
+                     Options="@(new GridOptions { EnableExcelExport = true, EnableMultiSelect = true })"
+                     SelectedItemsChanged="OnSelectedItemsChanged"
                      Virtualize="true"
                      Compact="true"
                      InitialPageSize="100"
                      Height="500px" />
     @if (_selected is not null)
     {
-        <MudAlert Severity="Severity.Info" Class="mt-3">Selected product: @_selected.Name (ID @_selected.Id)</MudAlert>
+        <MudAlert Severity="Severity.Info" Class="mt-3">Last clicked product: @_selected.Name (ID @_selected.Id)</MudAlert>
     }
+    <MudAlert Severity="Severity.Info" Class="mt-3">Selected rows: @_selectedProducts.Count</MudAlert>
 </MudContainer>
 
 @code {
     private Product? _selected;
+    private HashSet<Product> _selectedProducts = [];
     private readonly List<GridColumn<Product>> _columns =
     [
         new() { ColumnName = "Id", Title = "شناسه", Hideable = false, Reorderable = false, FilterType = FilterType.Numeric, ValueSelector = p => p.Id },
@@ -50,6 +53,12 @@
     private Task OnRowClick(Product product)
     {
         _selected = product;
+        return Task.CompletedTask;
+    }
+
+    private Task OnSelectedItemsChanged(HashSet<Product> products)
+    {
+        _selectedProducts = products;
         return Task.CompletedTask;
     }
 }
