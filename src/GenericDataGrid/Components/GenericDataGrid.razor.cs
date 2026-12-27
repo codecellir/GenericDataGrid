@@ -187,8 +187,17 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_storageModule is not null)
+        if (_storageModule is null)
+            return;
+
+        try
+        {
             await _storageModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The Blazor Server circuit may already be disconnected.
+        }
     }
 
     private Task HandleRowClick(TableRowClickEventArgs<TItem> args) => RowClick.InvokeAsync(args.Item);
