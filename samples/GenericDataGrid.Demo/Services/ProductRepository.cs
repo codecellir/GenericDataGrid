@@ -11,11 +11,36 @@ public sealed class ProductRepository
         Price = 1250 + i * 37.5m, Stock = i * 7 % 83, Active = i % 5 != 0, Status = (ProductStatus)((i - 1) % 3)
     }).ToList();
 
-    public GridResult<Product> Query(int page, int pageSize, string search, string sortColumn, string sortOrder, string filters)
+    public GridResult<Product> Query(int page, int pageSize, string search, string sortColumn, string sortOrder, string filters, string columnSearches)
     {
         IEnumerable<Product> q = _data;
         if (!string.IsNullOrWhiteSpace(search))
             q = q.Where(p => $"{p.Id} {p.Name} {p.Category} {p.Price} {p.Stock} {p.Active} {p.Status}".Contains(search, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var encoded in columnSearches.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var separator = encoded.IndexOf('|');
+            if (separator <= 0 || separator == encoded.Length - 1) continue;
+
+            var field = Uri.UnescapeDataString(encoded[..separator]);
+            var term = Uri.UnescapeDataString(encoded[(separator + 1)..]);
+            if (string.IsNullOrWhiteSpace(term)) continue;
+
+            bool Contains(string? value) =>
+                value?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
+
+            q = field.ToLowerInvariant() switch
+            {
+                "id" => q.Where(p => Contains(p.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+                "name" => q.Where(p => Contains(p.Name)),
+                "category" => q.Where(p => Contains(p.Category)),
+                "price" => q.Where(p => Contains(p.Price.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+                "stock" => q.Where(p => Contains(p.Stock.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+                "active" => q.Where(p => Contains(p.Active.ToString())),
+                "status" => q.Where(p => Contains(p.Status.ToString())),
+                _ => q
+            };
+        }
 
         foreach (var encoded in filters.Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
