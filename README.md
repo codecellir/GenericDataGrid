@@ -127,6 +127,22 @@ new GridColumn<Product>
 };
 ```
 
+## DateTime column filters
+
+Set a column's `FilterType` to `DateTime` to display Persian-calendar date pickers in its filter menu. The filter supports equality, before/after comparisons, and an inclusive date range with the `Between` operation. For a range, select both the start and end dates.
+
+The component sends dates in the culture-independent `yyyy-MM-dd` format through `FilterData.Value` and `FilterData.Value2`; the consuming server query should parse that format and apply the requested operation. The demo includes a `CreatedAt` column and demonstrates server-side date filtering.
+
+```csharp
+new GridColumn<Product>
+{
+    ColumnName = "CreatedAt",
+    Title = "تاریخ ثبت",
+    FilterType = FilterType.DateTime,
+    ValueSelector = product => product.CreatedAt
+};
+```
+
 ## Enum filters with DisplayAttribute
 
 For enum columns, set `FilterType.Enum` and provide the enum CLR type through `EnumType`. The filter dropdown displays each member's `DisplayAttribute.Name` (or its enum member name when no Display attribute exists). The selected filter value sent in `FilterData.Value` remains the enum member name, so the server-side query should filter by that underlying name/value rather than the translated label.

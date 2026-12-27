@@ -11,6 +11,7 @@ public sealed class Product
     public int Stock { get; set; }
     public bool Active { get; set; }
     public ProductStatus Status { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
 public enum ProductStatus

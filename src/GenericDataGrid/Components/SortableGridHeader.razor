@@ -66,7 +66,7 @@
                                OnClick="@(() => menu.ToggleAsync())" />
             </ActivatorContent>
             <ChildContent>
-                <MudPaper Class="pa-3 gdg-filter-menu" Elevation="8">
+                <MudPaper Class="pa-3 gdg-filter-menu" Elevation="8" Style="min-width:260px">
                     <MudText Typo="Typo.subtitle2" Class="mb-2">@Title - Filter</MudText>
                     <MudSelect T="FilterOperation" @bind-Value="_operation" ToStringFunc="OperationText" Label="عملگر" Dense="true" Margin="Margin.Dense">
                         @foreach (var op in AvailableOperations)
@@ -90,11 +90,31 @@
                             <MudSelectItem T="string" Value="@("false")">خیر</MudSelectItem>
                         </MudSelect>
                     }
+                    else if (FilterType == FilterType.DateTime)
+                    {
+                        <MudDatePicker @bind-Date="_dateValue"
+                                       Culture="@PersianCulture"
+                                       DateFormat="yyyy/MM/dd"
+                                       Label="از تاریخ"
+                                       Clearable="true"
+                                       Editable="false"
+                                       Margin="Margin.Dense" />
+                        @if (_operation == FilterOperation.Between)
+                        {
+                            <MudDatePicker @bind-Date="_dateValue2"
+                                           Culture="@PersianCulture"
+                                           DateFormat="yyyy/MM/dd"
+                                           Label="تا تاریخ"
+                                           Clearable="true"
+                                           Editable="false"
+                                           Margin="Margin.Dense" />
+                        }
+                    }
                     else
                     {
                         <MudTextField T="string" @bind-Value="_value" Label="مقدار" Margin="Margin.Dense" />
                     }
-                    @if (_operation == FilterOperation.Between)
+                    @if (_operation == FilterOperation.Between && FilterType != FilterType.DateTime)
                     {
                         <MudTextField T="string" @bind-Value="_value2" Label="مقدار دوم" Margin="Margin.Dense" />
                     }

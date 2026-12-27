@@ -8,14 +8,15 @@ public sealed class ProductRepository
     private readonly List<Product> _data = Enumerable.Range(1, 150).Select(i => new Product
     {
         Id = i, Name = $"Product {i:000}", Category = new[] { "Hardware", "Office", "Electronics", "Home" }[(i - 1) % 4],
-        Price = 1250 + i * 37.5m, Stock = i * 7 % 83, Active = i % 5 != 0, Status = (ProductStatus)((i - 1) % 3)
+        Price = 1250 + i * 37.5m, Stock = i * 7 % 83, Active = i % 5 != 0, Status = (ProductStatus)((i - 1) % 3),
+        CreatedAt = new DateTime(2026, 1, 1).AddDays(i * 2).AddHours(i % 24)
     }).ToList();
 
     public GridResult<Product> Query(int page, int pageSize, string search, string sortColumn, string sortOrder, string filters, string columnSearches)
     {
         IEnumerable<Product> q = _data;
         if (!string.IsNullOrWhiteSpace(search))
-            q = q.Where(p => $" {p.Id} {p.Name} {p.Category} {p.Price} {p.Stock} {p.Active} {p.Status} ".Contains(search, StringComparison.OrdinalIgnoreCase));
+            q = q.Where(p => $" {p.Id} {p.Name} {p.Category} {p.Price} {p.Stock} {p.Active} {p.Status} {p.CreatedAt:yyyy-MM-dd} ".Contains(search, StringComparison.OrdinalIgnoreCase));
 
         foreach (var encoded in columnSearches.Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -49,7 +50,8 @@ public sealed class ProductRepository
             var field = parts[0];
             var op = Enum.TryParse<FilterOperation>(parts[2], out var parsedOp) ? parsedOp : FilterOperation.Contains;
             var value = Uri.UnescapeDataString(parts[3]);
-            q = Filter(q, field, op, value);
+            var value2 = parts.Length > 4 ? Uri.UnescapeDataString(parts[4]) : null;
+            q = Filter(q, field, op, value, value2);
         }
 
         q = (sortColumn.ToLowerInvariant(), sortOrder) switch
@@ -68,6 +70,8 @@ public sealed class ProductRepository
             ("active", "Desc") => q.OrderByDescending(p => p.Active),
             ("status", "Acs") => q.OrderBy(p => p.Status),
             ("status", "Desc") => q.OrderByDescending(p => p.Status),
+            ("createdat", "Acs") => q.OrderBy(p => p.CreatedAt),
+            ("createdat", "Desc") => q.OrderByDescending(p => p.CreatedAt),
             _ => q.OrderBy(p => p.Id)
         };
 
@@ -82,8 +86,47 @@ public sealed class ProductRepository
         };
     }
 
-    private static IEnumerable<Product> Filter(IEnumerable<Product> source, string field, FilterOperation op, string value)
+    private static IEnumerable<Product> Filter(
+        IEnumerable<Product> source,
+        string field,
+        FilterOperation op,
+        string value,
+        string? value2)
     {
+        if (field.Equals("createdAt", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!DateTime.TryParseExact(value, "yyyy-MM-dd",
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var firstDate))
+                return source;
+
+            var first = firstDate.Date;
+
+            if (op == FilterOperation.Between)
+            {
+                if (!DateTime.TryParseExact(value2, "yyyy-MM-dd",
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out var secondDate))
+                    return source;
+
+                var second = secondDate.Date;
+                if (second < first)
+                    (first, second) = (second, first);
+
+                return source.Where(p => p.CreatedAt.Date >= first && p.CreatedAt.Date <= second);
+            }
+
+            return op switch
+            {
+                FilterOperation.Equals => source.Where(p => p.CreatedAt.Date == first),
+                FilterOperation.NotEquals => source.Where(p => p.CreatedAt.Date != first),
+                FilterOperation.GreaterThan => source.Where(p => p.CreatedAt.Date > first),
+                FilterOperation.GreaterThanOrEqual => source.Where(p => p.CreatedAt.Date >= first),
+                FilterOperation.LessThan => source.Where(p => p.CreatedAt.Date < first),
+                FilterOperation.LessThanOrEqual => source.Where(p => p.CreatedAt.Date <= first),
+                _ => source
+            };
+        }
         // Numeric operators must compare numeric values, not their string representations.
         // String comparison would make values such as "100" sort before "80".
         if (field.Equals("id", StringComparison.OrdinalIgnoreCase) ||

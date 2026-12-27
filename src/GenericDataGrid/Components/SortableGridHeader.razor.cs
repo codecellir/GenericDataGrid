@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Reflection;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -9,6 +10,8 @@ namespace GenericDataGrid.Components;
 
 public partial class SortableGridHeader
 {
+    private const string DateFilterFormat = "yyyy-MM-dd";
+    private static readonly CultureInfo PersianCulture = CultureInfo.GetCultureInfo("fa-IR");
     [Parameter] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public string ColumnName { get; set; } = "";
     [Parameter] public bool Sortable { get; set; } = true;
@@ -28,6 +31,8 @@ public partial class SortableGridHeader
     private string? _value;
     private string? _value2;
     private string? _searchValue;
+    private DateTime? _dateValue;
+    private DateTime? _dateValue2;
     private bool HasFilter => CurrentFilter is { IsActive: true };
     private string FilterIcon => HasFilter ? Icons.Material.Filled.FilterAlt : Icons.Material.Filled.FilterAltOff;
     private string SortIcon => SortedColumn != ColumnName ? Icons.Material.Filled.UnfoldMore :
@@ -48,20 +53,38 @@ public partial class SortableGridHeader
         return field?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? name;
     }
 
-    private static string OperationText(FilterOperation op) => op switch
+    private string OperationText(FilterOperation op)
     {
-        FilterOperation.Contains => "شامل",
-        FilterOperation.Equals => "برابر باشد",
-        FilterOperation.NotEquals => "برابر نباشد",
-        FilterOperation.GreaterThan => "بزرگ‌تر از",
-        FilterOperation.GreaterThanOrEqual => "بزرگ‌تر یا مساوی",
-        FilterOperation.LessThan => "کوچک‌تر از",
-        FilterOperation.LessThanOrEqual => "کوچک‌تر یا مساوی",
-        FilterOperation.StartsWith => "شروع با",
-        FilterOperation.EndsWith => "پایان با",
-        FilterOperation.Between => "بین",
-        _ => op.ToString()
-    };
+        if (FilterType == FilterType.DateTime)
+        {
+            return op switch
+            {
+                FilterOperation.Equals => "برابر باشد",
+                FilterOperation.NotEquals => "برابر نباشد",
+                FilterOperation.GreaterThan => "بعد از",
+                FilterOperation.GreaterThanOrEqual => "بعد از یا برابر",
+                FilterOperation.LessThan => "قبل از",
+                FilterOperation.LessThanOrEqual => "قبل از یا برابر",
+                FilterOperation.Between => "بین دو تاریخ",
+                _ => op.ToString()
+            };
+        }
+
+        return op switch
+        {
+            FilterOperation.Contains => "شامل",
+            FilterOperation.Equals => "برابر باشد",
+            FilterOperation.NotEquals => "برابر نباشد",
+            FilterOperation.GreaterThan => "بزرگ‌تر از",
+            FilterOperation.GreaterThanOrEqual => "بزرگ‌تر یا مساوی",
+            FilterOperation.LessThan => "کوچک‌تر از",
+            FilterOperation.LessThanOrEqual => "کوچک‌تر یا مساوی",
+            FilterOperation.StartsWith => "شروع با",
+            FilterOperation.EndsWith => "پایان با",
+            FilterOperation.Between => "بین",
+            _ => op.ToString()
+        };
+    }
 
     protected override void OnParametersSet()
     {
@@ -72,14 +95,18 @@ public partial class SortableGridHeader
             _operation = CurrentFilter.Operation;
             _value = CurrentFilter.Value;
             _value2 = CurrentFilter.Value2;
+            _dateValue = ParseFilterDate(CurrentFilter.Value);
+            _dateValue2 = ParseFilterDate(CurrentFilter.Value2);
         }
         else
         {
-            _operation = FilterType is FilterType.Enum or FilterType.Boolean
+            _operation = FilterType is FilterType.Enum or FilterType.Boolean or FilterType.Numeric or FilterType.DateTime
                 ? FilterOperation.Equals
                 : FilterOperation.Contains;
             _value = null;
             _value2 = null;
+            _dateValue = null;
+            _dateValue2 = null;
         }
 
         if (FilterType is FilterType.Enum or FilterType.Boolean &&
@@ -107,23 +134,53 @@ public partial class SortableGridHeader
         return OnColumnSearchEvent.InvokeAsync((ColumnName, ""));
     }
 
-    private Task ApplyFilter() => OnFilterEvent.InvokeAsync(new FilterData
-    {
-        ColumnName = ColumnName,
-        Type = FilterType,
-        Operation = _operation,
-        Value = _value,
-        Value2 = _value2,
-        IsActive = !string.IsNullOrWhiteSpace(_value)
-    });
+    private static DateTime? ParseFilterDate(string? value) =>
+        DateTime.TryParseExact(value, DateFilterFormat, CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var date)
+            ? date
+            : null;
 
-    private Task ClearFilter() => OnFilterEvent.InvokeAsync(new FilterData
+    private Task ApplyFilter()
     {
-        ColumnName = ColumnName,
-        Type = FilterType,
-        Operation = _operation,
-        Value = null,
-        Value2 = null,
-        IsActive = false
-    });
+        var isDateFilter = FilterType == FilterType.DateTime;
+        var value = isDateFilter
+            ? _dateValue?.ToString(DateFilterFormat, CultureInfo.InvariantCulture)
+            : _value;
+        var value2 = isDateFilter
+            ? _dateValue2?.ToString(DateFilterFormat, CultureInfo.InvariantCulture)
+            : _value2;
+
+        var isActive = isDateFilter
+            ? _dateValue.HasValue && (_operation != FilterOperation.Between || _dateValue2.HasValue)
+            : !string.IsNullOrWhiteSpace(_value) &&
+              (_operation != FilterOperation.Between || !string.IsNullOrWhiteSpace(_value2));
+
+        return OnFilterEvent.InvokeAsync(new FilterData
+        {
+            ColumnName = ColumnName,
+            Type = FilterType,
+            Operation = _operation,
+            Value = value,
+            Value2 = value2,
+            IsActive = isActive
+        });
+    }
+
+    private Task ClearFilter()
+    {
+        _dateValue = null;
+        _dateValue2 = null;
+        _value = null;
+        _value2 = null;
+
+        return OnFilterEvent.InvokeAsync(new FilterData
+        {
+            ColumnName = ColumnName,
+            Type = FilterType,
+            Operation = _operation,
+            Value = null,
+            Value2 = null,
+            IsActive = false
+        });
+    }
 }
