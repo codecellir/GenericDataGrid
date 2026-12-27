@@ -18,8 +18,34 @@ Each column header contains:
 - Column visibility picker with select-all, always-visible columns, column reordering and anchored columns
 - Generic row templates and custom value selectors
 - Row click callback with selected-row highlighting and configurable background color
+- Optional multi-row selection with selection checkboxes and a selected-items callback
 
 ## Selected row color
+
+## Multi-select
+
+Multi-select is disabled by default. Enable it with `GridOptions.EnableMultiSelect`. MudTable displays a selection checkbox for each row and allows selecting multiple rows; the selected-row background uses `SelectedRowColor`.
+
+```razor
+<GenericDataGrid TItem="Product"
+                 Columns="_columns"
+                 LoadData="LoadData"
+                 Options="@(new GridOptions { EnableMultiSelect = true, SelectedRowColor = "#E3F2FD" })"
+                 SelectedItemsChanged="OnSelectedItemsChanged" />
+```
+
+```csharp
+private HashSet<Product> _selectedProducts = [];
+
+private Task OnSelectedItemsChanged(HashSet<Product> selectedItems)
+{
+    _selectedProducts = selectedItems;
+    return Task.CompletedTask;
+}
+```
+
+When `EnableMultiSelect` is `false`, the existing single-row selection behavior remains active. `RowClick` continues to fire for row clicks in either mode; `SelectedItemsChanged` reports the multi-selection set.
+
 
 Clicking a row marks it as selected. The default selected-row background is light blue (`#E3F2FD`). Override it through `GridOptions.SelectedRowColor` with any valid CSS color value:
 
