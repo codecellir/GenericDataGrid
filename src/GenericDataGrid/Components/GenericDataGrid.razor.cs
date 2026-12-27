@@ -46,6 +46,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private bool _visibilityInitialized;
     private GridRequest _request = new();
     private IJSObjectReference? _storageModule;
+    private readonly SemaphoreSlim _loadDataLock = new(1, 1);
 
     private string? EffectiveSettingsStorageKey =>
         !string.IsNullOrWhiteSpace(SettingsStorageKey) ? SettingsStorageKey : VisibilityStorageKey;
@@ -233,7 +234,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                 Sort = new(_sortOrder, _sortColumn),
                 Filters = _filters.Values.Where(f => f.IsActive).ToList()
             };
-            var result = await LoadData(_request);
+            var result = await LoadDataSafelyAsync(_request);
             _items = result.Items.ToList();
             _totalCount = result.TotalCount;
             _totalPages = Math.Max(1, result.TotalPages);
@@ -248,6 +249,19 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         {
             _loading = false;
             await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task<GridResult<TItem>> LoadDataSafelyAsync(GridRequest request)
+    {
+        await _loadDataLock.WaitAsync();
+        try
+        {
+            return await LoadData(request);
+        }
+        finally
+        {
+            _loadDataLock.Release();
         }
     }
 
@@ -351,7 +365,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                 })
                 .ToList();
 
-            var firstResult = await LoadData(CreateExportRequest(
+            var firstResult = await LoadDataSafelyAsync(CreateExportRequest(
                 1, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot));
             var totalPages = Math.Max(1, firstResult.TotalPages);
 
@@ -371,7 +385,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
             for (var page = 2; page <= totalPages; page++)
             {
-                var result = await LoadData(CreateExportRequest(
+                var result = await LoadDataSafelyAsync(CreateExportRequest(
                     page, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot));
                 WriteExportRows(worksheet, exportColumns, result.Items, ref nextRow);
             }
