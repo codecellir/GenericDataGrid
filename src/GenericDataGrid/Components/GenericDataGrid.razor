@@ -12,18 +12,21 @@
             }
             <MudSpacer />
             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="gdg-toolbar-actions">
-                <MudTooltip Text="دریافت خروجی اکسل">
-                    <MudButton Variant="Variant.Text"
-                               Color="Color.Success"
-                               Size="Size.Small"
-                               StartIcon="@Icons.Material.Filled.FileDownload"
-                               Loading="@_exporting"
-                               Disabled="@(_loading || _exporting)"
-                               OnClick="ExportExcelAsync"
-                               Class="gdg-toolbar-button gdg-export-button">
-                        خروجی اکسل
-                    </MudButton>
-                </MudTooltip>
+                @if (Options.EnableExcelExport)
+                {
+                    <MudTooltip Text="دریافت خروجی اکسل">
+                        <MudButton Variant="Variant.Text"
+                                   Color="Color.Success"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.FileDownload"
+                                   Loading="@_exporting"
+                                   Disabled="@(_loading || _exporting)"
+                                   OnClick="ExportExcelAsync"
+                                   Class="gdg-toolbar-button gdg-export-button">
+                            خروجی اکسل
+                        </MudButton>
+                    </MudTooltip>
+                }
                 <ColumnVisibilityPicker TItem="TItem" Columns="_orderedColumns" VisibleColumns="_visibleColumns"
                                         VisibleColumnsChanged="VisibilityChanged" ColumnOrderChanged="ColumnOrderChanged" />
             </MudStack>
