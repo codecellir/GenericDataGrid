@@ -33,6 +33,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter] public string? SettingsStorageKey { get; set; }
 
     private List<TItem> _items = [];
+    private TItem? _selectedItem;
+    private bool _hasSelectedItem;
     private List<GridColumn<TItem>> _orderedColumns = [];
     private bool _loading;
     private bool _exporting;
@@ -54,6 +56,12 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         !string.IsNullOrWhiteSpace(SettingsStorageKey) ? SettingsStorageKey : VisibilityStorageKey;
 
     private float EffectiveItemSize => ItemSize > 0 ? ItemSize : (Compact ? 36f : 50f);
+
+    private string EffectiveSelectedRowColor =>
+        string.IsNullOrWhiteSpace(Options.SelectedRowColor) ? "#E3F2FD" : Options.SelectedRowColor;
+
+    private string GetRowClass(TItem item, int rowNumber) =>
+        (_hasSelectedItem && EqualityComparer<TItem>.Default.Equals(_selectedItem!, item) ? "gdg-selected-row " : "") + "cursor-pointer";
 
     private sealed class GridUserSettings
     {
@@ -561,5 +569,10 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         }
     }
 
-    private Task HandleRowClick(TableRowClickEventArgs<TItem> args) => RowClick.InvokeAsync(args.Item);
+    private async Task HandleRowClick(TableRowClickEventArgs<TItem> args)
+    {
+        _selectedItem = args.Item;
+        _hasSelectedItem = true;
+        await RowClick.InvokeAsync(args.Item);
+    }
 }
