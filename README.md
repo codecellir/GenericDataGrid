@@ -18,6 +18,7 @@ Each column header contains:
 - Column visibility picker
 - Generic row templates and custom value selectors
 - Row click callback
+- Optional fixed grid height with a vertically scrollable body and sticky header
 
 ## Persist column visibility
 
@@ -27,7 +28,8 @@ Set `VisibilityStorageKey` on each grid instance to persist its selected columns
 <GenericDataGrid TItem="Product"
                  Columns="_columns"
                  LoadData="LoadData"
-                 VisibilityStorageKey="products-grid-columns" />
+                 VisibilityStorageKey="products-grid-columns"
+                 Height="600px" />
 ```
 
 Use a different key for each grid whose column selection should be stored independently. If the key is omitted or empty, column visibility is not persisted. An empty selection (all columns hidden) is also persisted correctly.
