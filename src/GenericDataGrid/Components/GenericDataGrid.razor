@@ -11,20 +11,25 @@
                 @ToolbarContent
             }
             <MudSpacer />
-            <MudButton Variant="Variant.Outlined"
-                       Color="Color.Success"
-                       Size="Size.Small"
-                       StartIcon="@Icons.Material.Filled.FileDownload"
-                       Loading="@_exporting"
-                       Disabled="@_loading"
-                       OnClick="ExportExcelAsync">
-                خروجی Excel
-            </MudButton>
-            <ColumnVisibilityPicker TItem="TItem" Columns="_orderedColumns" VisibleColumns="_visibleColumns"
-                                    VisibleColumnsChanged="VisibilityChanged" ColumnOrderChanged="ColumnOrderChanged" />
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="gdg-toolbar-actions">
+                <MudTooltip Text="دریافت خروجی اکسل">
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Success"
+                               Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.FileDownload"
+                               Loading="@_exporting"
+                               Disabled="@(_loading || _exporting)"
+                               OnClick="ExportExcelAsync"
+                               Class="gdg-toolbar-button gdg-export-button">
+                        خروجی اکسل
+                    </MudButton>
+                </MudTooltip>
+                <ColumnVisibilityPicker TItem="TItem" Columns="_orderedColumns" VisibleColumns="_visibleColumns"
+                                        VisibleColumnsChanged="VisibilityChanged" ColumnOrderChanged="ColumnOrderChanged" />
+            </MudStack>
             <MudTextField T="string" Value="_search" ValueChanged="SearchChanged"
                           Placeholder="جستجو" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
-                          Immediate="false" OnKeyUp="SearchKeyUp" Class="mt-0" />
+                          Immediate="false" OnKeyUp="SearchKeyUp" Class="mt-0 gdg-search-field" />
         </ToolBarContent>
         <HeaderContent>
             <MudTh>#</MudTh>
@@ -77,6 +82,24 @@
         position: relative;
         z-index: 1201;
         overflow: visible;
+        gap: 8px;
+    }
+
+    .gdg-toolbar-actions {
+        flex-shrink: 0;
+    }
+
+    .gdg-toolbar-button {
+        min-width: 0;
+        min-height: 34px;
+        padding-inline: 10px;
+        border-radius: 8px;
+        font-weight: 500;
+        letter-spacing: 0;
+    }
+
+    .gdg-search-field {
+        min-width: 190px;
     }
 
     .gdg-root .gdg-compact .mud-table-cell {
@@ -92,5 +115,17 @@
 
     .gdg-root .gdg-compact .mud-table-body .mud-table-row {
         height: 36px;
+    }
+
+    @@media (max-width: 600px) {
+        .gdg-root .mud-table-toolbar {
+            flex-wrap: wrap;
+        }
+
+        .gdg-search-field {
+            flex: 1 1 100%;
+            min-width: 100%;
+            order: 2;
+        }
     }
 </style>
