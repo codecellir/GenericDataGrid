@@ -15,6 +15,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter] public EventCallback<TItem> RowClick { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
     [Parameter] public bool Dense { get; set; } = true;
+    [Parameter] public bool Compact { get; set; }
     [Parameter] public string? Height { get; set; }
     [Parameter] public int InitialPageSize { get; set; } = 10;
     [Parameter] public string? VisibilityStorageKey { get; set; }
