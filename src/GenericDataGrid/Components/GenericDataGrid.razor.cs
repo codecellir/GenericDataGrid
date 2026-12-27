@@ -24,12 +24,18 @@ public partial class GenericDataGrid<TItem>
     private string _sortOrder = "";
     private readonly Dictionary<string, FilterData> _filters = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _visibleColumns = new(StringComparer.OrdinalIgnoreCase);
+    private bool _visibilityInitialized;
     private GridRequest _request = new();
 
     protected override void OnParametersSet()
     {
-        if (_visibleColumns.Count == 0)
-            _visibleColumns = Columns.Where(c => c.Visible).Select(c => c.ColumnName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!_visibilityInitialized)
+        {
+            _visibleColumns = Columns.Select(c => c.ColumnName)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            _visibilityInitialized = true;
+        }
+
         if (_request.Pagination.PageSize <= 0)
             _request = new GridRequest { Pagination = new(1, InitialPageSize, "") };
     }
@@ -118,7 +124,7 @@ public partial class GenericDataGrid<TItem>
 
     private Task VisibilityChanged(HashSet<string> visible)
     {
-        _visibleColumns = visible;
+        _visibleColumns = new HashSet<string>(visible, StringComparer.OrdinalIgnoreCase);
         return InvokeAsync(StateHasChanged);
     }
 
