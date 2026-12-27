@@ -1,18 +1,22 @@
 using GenericDataGrid.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
+using System.Text.Json;
 using MudBlazor;
 
 namespace GenericDataGrid.Components;
 
-public partial class GenericDataGrid<TItem>
+public partial class GenericDataGrid<TItem> : IAsyncDisposable
 {
+    [Inject] private IJSRuntime JS { get; set; } = default!;
     [Parameter, EditorRequired] public IReadOnlyList<GridColumn<TItem>> Columns { get; set; } = [];
     [Parameter, EditorRequired] public Func<GridRequest, Task<GridResult<TItem>>> LoadData { get; set; } = default!;
     [Parameter] public EventCallback<TItem> RowClick { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
     [Parameter] public bool Dense { get; set; } = true;
     [Parameter] public int InitialPageSize { get; set; } = 10;
+    [Parameter] public string? VisibilityStorageKey { get; set; }
 
     private List<TItem> _items = [];
     private bool _loading;
@@ -26,12 +30,13 @@ public partial class GenericDataGrid<TItem>
     private HashSet<string> _visibleColumns = new(StringComparer.OrdinalIgnoreCase);
     private bool _visibilityInitialized;
     private GridRequest _request = new();
+    private IJSObjectReference? _storageModule;
 
     protected override void OnParametersSet()
     {
         if (!_visibilityInitialized)
         {
-            _visibleColumns = Columns.Select(c => c.ColumnName)
+            _visibleColumns = Columns.Where(c => c.Visible).Select(c => c.ColumnName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             _visibilityInitialized = true;
         }
@@ -42,7 +47,58 @@ public partial class GenericDataGrid<TItem>
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) await ReloadAsync();
+        if (!firstRender) return;
+
+        await RestoreColumnVisibilityAsync();
+        await ReloadAsync();
+    }
+
+    private async Task RestoreColumnVisibilityAsync()
+    {
+        if (string.IsNullOrWhiteSpace(VisibilityStorageKey))
+            return;
+
+        try
+        {
+            _storageModule = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/GenericDataGrid/genericDataGrid.js");
+
+            var json = await _storageModule.InvokeAsync<string?>("getItem", VisibilityStorageKey);
+            if (string.IsNullOrWhiteSpace(json))
+                return;
+
+            var savedColumns = JsonSerializer.Deserialize<HashSet<string>>(json);
+            if (savedColumns is null)
+                return;
+
+            var allowedColumns = Columns
+                .Where(c => c.Visible)
+                .Select(c => c.ColumnName)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            _visibleColumns = savedColumns
+                .Where(allowedColumns.Contains)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (JsonException)
+        {
+            // Invalid persisted data is ignored; the default column selection remains active.
+        }
+        catch (InvalidOperationException)
+        {
+            // JS interop may be unavailable during prerendering.
+        }
+    }
+
+    private async Task PersistColumnVisibilityAsync()
+    {
+        if (string.IsNullOrWhiteSpace(VisibilityStorageKey) || _storageModule is null)
+            return;
+
+        var json = JsonSerializer.Serialize(_visibleColumns);
+        await _storageModule.InvokeVoidAsync("setItem", VisibilityStorageKey, json);
     }
 
     private FilterData? GetFilter(string columnName) => _filters.TryGetValue(columnName, out var filter) ? filter : null;
@@ -122,10 +178,17 @@ public partial class GenericDataGrid<TItem>
         await ReloadAsync();
     }
 
-    private Task VisibilityChanged(HashSet<string> visible)
+    private async Task VisibilityChanged(HashSet<string> visible)
     {
         _visibleColumns = new HashSet<string>(visible, StringComparer.OrdinalIgnoreCase);
-        return InvokeAsync(StateHasChanged);
+        await PersistColumnVisibilityAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_storageModule is not null)
+            await _storageModule.DisposeAsync();
     }
 
     private Task HandleRowClick(TableRowClickEventArgs<TItem> args) => RowClick.InvokeAsync(args.Item);
