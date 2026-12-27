@@ -17,7 +17,7 @@ Enable `Searchable` on a column (it is enabled by default) to show a search cont
 - `Boolean`: selector with «همه»، «بلی» and «خیر» options. The request sends an empty value, `true`, or `false`.
 - `Enum`: selector populated from `EnumType`. Labels use `DisplayAttribute.Name` when available; the search request sends the enum member name, not its translated label.
 
-The selected search value is sent through `GridRequest.ColumnSearches`. Apply/Clear reloads the grid, and the active search is persisted with the other grid settings when `SettingsStorageKey` is configured. The consuming server query is responsible for interpreting each column's search value. The demo repository matches enum member names and their `DisplayAttribute` labels.
+The selected search value is sent through `GridRequest.ColumnSearches`. Apply/Clear reloads the grid. Search terms are temporary and are not saved to browser storage. The consuming server query is responsible for interpreting each column's search value. The demo repository matches enum member names and their `DisplayAttribute` labels.
 
 ```csharp
 new GridColumn<Product>
@@ -92,12 +92,12 @@ The selected-row color is a component configuration value; it is not included in
 - Optional fixed grid height with a vertically scrollable body and sticky header
 - Optional `Compact` mode for reduced row height, cell padding and typography
 - Optional MudTable virtualization with configurable row size and overscan
-- Full grid-state persistence (columns, order, search, filters, sorting, page and page size)
+- Optional persistence of column visibility and column order only
 - Optional Excel export (disabled by default), enabled through GridOptions
 
 ## Column-level search
 
-Each searchable column has its own search control in the column header. Set `Searchable = false` to disable it for a specific column. The grid sends active searches through `GridRequest.ColumnSearches` as a dictionary keyed by `ColumnName`; the consuming API is responsible for applying these terms to its query.
+Each searchable column has its own search control in the column header. Set `Searchable = false` to disable it for a specific column. The grid sends active searches through `GridRequest.ColumnSearches` as a dictionary keyed by `ColumnName`; these searches exist only for the current component session and are not persisted.
 
 The search control adapts to the column type:
 
@@ -168,17 +168,16 @@ new GridColumn<Product>
 
 The column picker includes a select-all option and compact move-up/move-down controls. `Visible` controls the initial visibility; users can subsequently show or hide any hideable column.
 
-Set `Reorderable = false` to anchor a column in its original position. Anchored columns cannot be moved; other columns can be reordered around them while the anchored column keeps its exact slot. This is independent of `Hideable`, so a column can be anchored and still be hideable (or vice versa). Column order is persisted together with the other grid settings.
+Set `Reorderable = false` to anchor a column in its original position. Anchored columns cannot be moved; other columns can be reordered around them while the anchored column keeps its exact slot. This is independent of `Hideable`, so a column can be anchored and still be hideable (or vice versa). Column order is persisted together with column visibility.
 
-## Persist complete grid settings
+## Persist column layout preferences
 
-Set `SettingsStorageKey` to persist the grid's complete user state in browser `localStorage`:
+Set `SettingsStorageKey` to persist only the user's grid layout preferences in browser `localStorage`:
 
-- Visible columns and column order
-- Search text
-- Active column filters
-- Sort column and direction
-- Current page and page size
+- Visible/hidden columns
+- Column order
+
+The current page, page size, global search, column searches, active filters, and sort column/direction are temporary. They reset to their configured defaults when the grid is initialized and are never restored from or written to localStorage.
 
 ```razor
 <GenericDataGrid TItem="Product"
@@ -260,7 +259,6 @@ The grid passes `GridRequest` containing:
 - `PaginationRequestModel(Page, PageSize, SearchTerm)`
 - `SortQuery(SortOrder, SortColumn)` with ascending `Acs`
 - `List<FilterData>` containing `ColumnName`, `Type`, `Operation`, `Value`, `Value2`, `IsActive`
-- `Dictionary<string, string> ColumnSearches` mapping each searched column name to its search term
-- `Dictionary<string, string> ColumnSearches` mapping each column name to its search term (empty values remove that column's search)
+- `Dictionary<string, string> ColumnSearches` mapping each currently searched column name to its search term (empty values remove that column's search)
 
 A `dotnet build` has not been run for this revision.
