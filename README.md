@@ -17,7 +17,21 @@ Each column header contains:
 - Page size selector and refresh
 - Column visibility picker with select-all, always-visible columns, column reordering and anchored columns
 - Generic row templates and custom value selectors
-- Row click callback
+- Row click callback with selected-row highlighting and configurable background color
+
+## Selected row color
+
+Clicking a row marks it as selected. The default selected-row background is light blue (`#E3F2FD`). Override it through `GridOptions.SelectedRowColor` with any valid CSS color value:
+
+```razor
+<GenericDataGrid TItem="Product"
+                 Columns="_columns"
+                 LoadData="LoadData"
+                 Options="@(new GridOptions { SelectedRowColor = "#FFF3CD" })" />
+```
+
+The selected-row color is a component configuration value; it is not included in the persisted user grid settings. Selecting another row moves the highlight to that row.
+
 - Optional fixed grid height with a vertically scrollable body and sticky header
 - Optional `Compact` mode for reduced row height, cell padding and typography
 - Optional MudTable virtualization with configurable row size and overscan
