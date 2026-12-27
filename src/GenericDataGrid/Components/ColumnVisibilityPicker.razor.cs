@@ -1,4 +1,4 @@
-using GenericDataGrid.Core;
+using GenericDataGrid.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 

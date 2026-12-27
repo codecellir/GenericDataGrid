@@ -7,6 +7,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using GenericDataGrid.Core;
+using GenericDataGrid.Models;
 
 namespace GenericDataGrid.Components;
 

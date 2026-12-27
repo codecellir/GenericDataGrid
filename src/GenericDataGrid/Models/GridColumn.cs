@@ -1,6 +1,7 @@
+using GenericDataGrid.Core;
 using Microsoft.AspNetCore.Components;
 
-namespace GenericDataGrid.Core;
+namespace GenericDataGrid.Models;
 
 public sealed class GridColumn<TItem>
 {
