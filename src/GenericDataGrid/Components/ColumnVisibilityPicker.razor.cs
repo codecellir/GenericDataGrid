@@ -8,6 +8,7 @@ public partial class ColumnVisibilityPicker<TItem>
     [Parameter, EditorRequired] public IReadOnlyList<GridColumn<TItem>> Columns { get; set; } = [];
     [Parameter] public HashSet<string> VisibleColumns { get; set; } = [];
     [Parameter] public EventCallback<HashSet<string>> VisibleColumnsChanged { get; set; }
+    [Parameter] public EventCallback<List<string>> ColumnOrderChanged { get; set; }
 
     private IEnumerable<GridColumn<TItem>> HideableColumns => Columns.Where(c => c.Hideable);
     private int SelectedCount => Columns.Count(IsVisible);
@@ -15,6 +16,30 @@ public partial class ColumnVisibilityPicker<TItem>
 
     private bool IsVisible(GridColumn<TItem> column) =>
         !column.Hideable || VisibleColumns.Contains(column.ColumnName);
+
+    private bool CanMoveUp(int index) =>
+        Columns.Take(index).Any(c => c.Reorderable);
+
+    private bool CanMoveDown(int index) =>
+        Columns.Skip(index + 1).Any(c => c.Reorderable);
+
+    private async Task MoveColumn(int index, int direction)
+    {
+        var movableIndexes = Enumerable.Range(0, Columns.Count)
+            .Where(i => Columns[i].Reorderable)
+            .ToList();
+        var position = movableIndexes.IndexOf(index);
+        var targetPosition = position + direction;
+
+        if (position < 0 || targetPosition < 0 || targetPosition >= movableIndexes.Count)
+            return;
+
+        var order = Columns.Select(c => c.ColumnName).ToList();
+        var targetIndex = movableIndexes[targetPosition];
+        (order[index], order[targetIndex]) = (order[targetIndex], order[index]);
+
+        await ColumnOrderChanged.InvokeAsync(order);
+    }
 
     private async Task OnSelectAllChanged(bool isSelected)
     {
