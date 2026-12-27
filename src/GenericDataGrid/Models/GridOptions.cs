@@ -12,6 +12,12 @@ public sealed class GridOptions
     public bool EnableExcelExport { get; set; }
 
     /// <summary>
+    /// Enables selecting multiple rows using the table selection checkboxes.
+    /// Disabled by default.
+    /// </summary>
+    public bool EnableMultiSelect { get; set; }
+
+    /// <summary>
     /// Background color applied to the currently selected row.
     /// Accepts any valid CSS color value. Defaults to a light blue.
     /// </summary>
