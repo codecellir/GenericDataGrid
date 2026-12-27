@@ -11,10 +11,12 @@ Each column header contains:
 
 ## Grid features
 - Server-side loading through `Func<GridRequest, Task<GridResult<TItem>>>`
-- Search on Enter
+- Search on Enter with a one-click clear action
 - Column-level filters stored in a `FilterData` list
-- Sorting and server pagination
-- Page size selector and refresh
+- Sorting with a visible active column/direction indicator
+- Server pagination with configurable page-size choices and a manual refresh action
+- Visible record range and total count in the pagination footer
+- Selected-row count in the toolbar when multi-select is enabled
 - Column visibility picker with select-all, always-visible columns, column reordering and anchored columns
 - Generic row templates and custom value selectors
 - Row click callback with selected-row highlighting and configurable background color
