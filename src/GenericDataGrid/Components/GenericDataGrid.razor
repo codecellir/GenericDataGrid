@@ -5,6 +5,8 @@
     <MudTable T="TItem" Items="@_items" Dense="@(Dense || Compact)" Class="@(Compact ? "gdg-compact" : null)" Hover="true" Bordered="true" Striped="true"
               Loading="@_loading" FixedHeader="true" Height="@Height" Breakpoint="Breakpoint.None"
               Virtualize="@Virtualize" ItemSize="@EffectiveItemSize" OverscanCount="@Math.Max(0, OverscanCount)"
+              MultiSelection="@Options.EnableMultiSelect"
+              SelectedItems="@_selectedItems" SelectedItemsChanged="HandleSelectedItemsChanged"
               RowClassFunc="GetRowClass" OnRowClick="HandleRowClick">
         <ToolBarContent>
             @if (ToolbarContent is not null)
