@@ -19,6 +19,7 @@ Each column header contains:
 - Generic row templates and custom value selectors
 - Row click callback
 - Optional fixed grid height with a vertically scrollable body and sticky header
+- Optional `Compact` mode for reduced row height, cell padding and typography
 
 ## Enum filters with DisplayAttribute
 
