@@ -15,7 +15,7 @@ public sealed class ProductRepository
     {
         IEnumerable<Product> q = _data;
         if (!string.IsNullOrWhiteSpace(search))
-            q = q.Where(p => $"{p.Id} {p.Name} {p.Category} {p.Price} {p.Stock} {p.Active} {p.Status}".Contains(search, StringComparison.OrdinalIgnoreCase));
+            q = q.Where(p => $" {p.Id} {p.Name} {p.Category} {p.Price} {p.Stock} {p.Active} {p.Status} ".Contains(search, StringComparison.OrdinalIgnoreCase));
 
         foreach (var encoded in columnSearches.Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -37,7 +37,7 @@ public sealed class ProductRepository
                 "price" => q.Where(p => Contains(p.Price.ToString(System.Globalization.CultureInfo.InvariantCulture))),
                 "stock" => q.Where(p => Contains(p.Stock.ToString(System.Globalization.CultureInfo.InvariantCulture))),
                 "active" => q.Where(p => Contains(p.Active.ToString())),
-                "status" => q.Where(p => Contains(p.Status.ToString())),
+                "status" => q.Where(p => Contains(p.Status.ToString()) || Contains(p.Status.GetDisplayName())),
                 _ => q
             };
         }
