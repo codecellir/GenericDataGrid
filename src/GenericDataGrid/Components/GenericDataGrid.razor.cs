@@ -99,13 +99,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     {
         public List<string>? VisibleColumns { get; set; }
         public List<string>? ColumnOrder { get; set; }
-        public int? Page { get; set; }
-        public int? PageSize { get; set; }
-        public string? SearchTerm { get; set; }
-        public string? SortColumn { get; set; }
-        public string? SortOrder { get; set; }
-        public List<FilterData>? Filters { get; set; }
-        public Dictionary<string, string>? ColumnSearches { get; set; }
     }
 
     protected override void OnParametersSet()
@@ -162,37 +155,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                         if (settings.VisibleColumns is not null)
                             RestoreVisibleColumns(settings.VisibleColumns);
 
-                        _search = settings.SearchTerm ?? "";
-                        _sortColumn = settings.SortColumn ?? "";
-                        _sortOrder = settings.SortOrder ?? "";
-                        _filters.Clear();
-
-                        foreach (var filter in settings.Filters ?? [])
-                        {
-                            if (!string.IsNullOrWhiteSpace(filter.ColumnName) && filter.IsActive)
-                                _filters[filter.ColumnName] = filter;
-                        }
-
-                        _columnSearches.Clear();
-                        var searchableColumns = Columns.Where(c => c.Searchable)
-                            .Select(c => c.ColumnName).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                        foreach (var search in settings.ColumnSearches ?? [])
-                        {
-                            if (searchableColumns.Contains(search.Key) && !string.IsNullOrWhiteSpace(search.Value))
-                                _columnSearches[search.Key] = search.Value;
-                        }
-
-                        var pageSize = settings.PageSize.GetValueOrDefault(InitialPageSize);
-                        _request = new GridRequest
-                        {
-                            Pagination = new(
-                                Math.Max(1, settings.Page.GetValueOrDefault(1)),
-                                Math.Max(1, pageSize),
-                                _search),
-                            Sort = new(_sortOrder, _sortColumn),
-                            Filters = _filters.Values.ToList(),
-                            ColumnSearches = new(_columnSearches, StringComparer.OrdinalIgnoreCase)
-                        };
                     }
                 }
             }
@@ -231,13 +193,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         {
             VisibleColumns = _visibleColumns.ToList(),
             ColumnOrder = _orderedColumns.Select(c => c.ColumnName).ToList(),
-            Page = _request.Pagination.Page,
-            PageSize = _request.Pagination.PageSize,
-            SearchTerm = _search,
-            SortColumn = _sortColumn,
-            SortOrder = _sortOrder,
-            Filters = _filters.Values.Where(f => f.IsActive).ToList(),
-            ColumnSearches = new(_columnSearches, StringComparer.OrdinalIgnoreCase)
         };
 
         var json = JsonSerializer.Serialize(settings);
@@ -292,7 +247,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
         _request.Pagination = _request.Pagination with { Page = 1 };
         await ReloadAsync();
-        await PersistSettingsAsync();
     }
 
     private async Task ReloadAsync()
@@ -357,8 +311,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         {
             _request.Pagination = _request.Pagination with { Page = 1 };
             await ReloadAsync();
-            await PersistSettingsAsync();
-        }
+            }
     }
 
     private async Task ClearSearchAsync()
@@ -369,21 +322,18 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         _search = string.Empty;
         _request.Pagination = _request.Pagination with { Page = 1 };
         await ReloadAsync();
-        await PersistSettingsAsync();
     }
 
     private async Task PageChanged(int page)
     {
         _request.Pagination = _request.Pagination with { Page = Math.Max(1, page) };
         await ReloadAsync();
-        await PersistSettingsAsync();
     }
 
     private async Task PageSizeChanged(int pageSize)
     {
         _request.Pagination = _request.Pagination with { Page = 1, PageSize = pageSize };
         await ReloadAsync();
-        await PersistSettingsAsync();
     }
 
     private async Task SortChanged((string SortOrder, string ColumnName) sortData)
@@ -392,7 +342,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         _sortColumn = sortData.ColumnName;
         _request.Pagination = _request.Pagination with { Page = 1 };
         await ReloadAsync();
-        await PersistSettingsAsync();
     }
 
     private async Task FilterChanged(FilterData filter)
@@ -401,7 +350,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         else _filters.Remove(filter.ColumnName);
         _request.Pagination = _request.Pagination with { Page = 1 };
         await ReloadAsync();
-        await PersistSettingsAsync();
     }
 
     private async Task VisibilityChanged(HashSet<string> visible)
