@@ -267,6 +267,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         if (_loading) return;
         _loading = true;
         _error = null;
+        _items = [];
+        await InvokeAsync(StateHasChanged);
+
         try
         {
             _request = new GridRequest
