@@ -10,15 +10,15 @@
                 @ToolbarContent
             }
             <MudSpacer />
-            <ColumnVisibilityPicker TItem="TItem" Columns="Columns" VisibleColumns="_visibleColumns"
-                                    VisibleColumnsChanged="VisibilityChanged" />
+            <ColumnVisibilityPicker TItem="TItem" Columns="_orderedColumns" VisibleColumns="_visibleColumns"
+                                    VisibleColumnsChanged="VisibilityChanged" ColumnOrderChanged="ColumnOrderChanged" />
             <MudTextField T="string" Value="_search" ValueChanged="SearchChanged"
                           Placeholder="جستجو" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                           Immediate="false" OnKeyUp="SearchKeyUp" Class="mt-0" />
         </ToolBarContent>
         <HeaderContent>
             <MudTh>#</MudTh>
-            @foreach (var column in Columns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
+            @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
             {
                 <MudTh Style="@($"width:{column.Width}")">
                     <SortableGridHeader Title="@column.Title" ColumnName="@column.ColumnName"
