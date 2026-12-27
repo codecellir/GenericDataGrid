@@ -1,0 +1,8 @@
+<MudIcon Icon="@(Value ? Icons.Material.Filled.Check : Icons.Material.Filled.Close)"
+         Color="@(Value ? Color.Success : Color.Error)"
+         Size="Size.Medium"
+         Title="@(Value ? "فعال" : "غیرفعال")" />
+
+@code {
+    [Parameter] public bool Value { get; set; }
+}
