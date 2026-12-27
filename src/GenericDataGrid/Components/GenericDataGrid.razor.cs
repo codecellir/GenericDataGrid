@@ -20,6 +20,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter] public string? VisibilityStorageKey { get; set; }
 
     private List<TItem> _items = [];
+    private List<GridColumn<TItem>> _orderedColumns = [];
     private bool _loading;
     private int _totalCount;
     private int _totalPages = 1;
@@ -37,6 +38,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     {
         if (!_visibilityInitialized)
         {
+            _orderedColumns = Columns.ToList();
             _visibleColumns = Columns.Where(c => !c.Hideable || c.Visible).Select(c => c.ColumnName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             _visibilityInitialized = true;
@@ -64,23 +66,31 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             _storageModule = await JS.InvokeAsync<IJSObjectReference>(
                 "import", "./_content/GenericDataGrid/genericDataGrid.js");
 
+            var savedOrderJson = await _storageModule.InvokeAsync<string?>("getItem", $"{VisibilityStorageKey}:order");
+            if (!string.IsNullOrWhiteSpace(savedOrderJson))
+            {
+                var savedOrder = JsonSerializer.Deserialize<List<string>>(savedOrderJson);
+                if (savedOrder is not null)
+                    ApplyColumnOrder(savedOrder);
+            }
+
             var json = await _storageModule.InvokeAsync<string?>("getItem", VisibilityStorageKey);
-            if (string.IsNullOrWhiteSpace(json))
-                return;
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                var savedColumns = JsonSerializer.Deserialize<HashSet<string>>(json);
+                if (savedColumns is not null)
+                {
+                    var allowedColumns = Columns
+                        .Where(c => c.Hideable)
+                        .Select(c => c.ColumnName)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var savedColumns = JsonSerializer.Deserialize<HashSet<string>>(json);
-            if (savedColumns is null)
-                return;
-
-            var allowedColumns = Columns
-                .Where(c => c.Hideable)
-                .Select(c => c.ColumnName)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            _visibleColumns = savedColumns
-                .Where(allowedColumns.Contains)
-                .Concat(Columns.Where(c => !c.Hideable).Select(c => c.ColumnName))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    _visibleColumns = savedColumns
+                        .Where(allowedColumns.Contains)
+                        .Concat(Columns.Where(c => !c.Hideable).Select(c => c.ColumnName))
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                }
+            }
 
             await InvokeAsync(StateHasChanged);
         }
@@ -101,6 +111,41 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
         var json = JsonSerializer.Serialize(_visibleColumns);
         await _storageModule.InvokeVoidAsync("setItem", VisibilityStorageKey, json);
+    }
+
+    private void ApplyColumnOrder(IReadOnlyCollection<string> savedOrder)
+    {
+        var movableColumns = _orderedColumns
+            .Where(c => c.Reorderable)
+            .ToDictionary(c => c.ColumnName, StringComparer.OrdinalIgnoreCase);
+
+        var orderedMovable = savedOrder
+            .Where(movableColumns.ContainsKey)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(name => movableColumns[name])
+            .Concat(_orderedColumns.Where(c => c.Reorderable &&
+                !savedOrder.Contains(c.ColumnName, StringComparer.OrdinalIgnoreCase)))
+            .ToList();
+
+        var nextMovable = 0;
+        for (var i = 0; i < _orderedColumns.Count; i++)
+        {
+            if (_orderedColumns[i].Reorderable)
+                _orderedColumns[i] = orderedMovable[nextMovable++];
+        }
+    }
+
+    private async Task ColumnOrderChanged(List<string> order)
+    {
+        ApplyColumnOrder(order);
+
+        if (!string.IsNullOrWhiteSpace(VisibilityStorageKey) && _storageModule is not null)
+        {
+            var json = JsonSerializer.Serialize(_orderedColumns.Select(c => c.ColumnName));
+            await _storageModule.InvokeVoidAsync("setItem", $"{VisibilityStorageKey}:order", json);
+        }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     private FilterData? GetFilter(string columnName) => _filters.TryGetValue(columnName, out var filter) ? filter : null;
