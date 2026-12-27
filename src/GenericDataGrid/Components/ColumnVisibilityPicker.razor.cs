@@ -9,15 +9,39 @@ public partial class ColumnVisibilityPicker<TItem>
     [Parameter] public HashSet<string> VisibleColumns { get; set; } = [];
     [Parameter] public EventCallback<HashSet<string>> VisibleColumnsChanged { get; set; }
 
-    private async Task Toggle(string columnName, bool isVisible)
+    private IEnumerable<GridColumn<TItem>> HideableColumns => Columns.Where(c => c.Hideable);
+    private int SelectedCount => Columns.Count(IsVisible);
+    private bool AllSelected => !HideableColumns.Any() || HideableColumns.All(c => VisibleColumns.Contains(c.ColumnName));
+
+    private bool IsVisible(GridColumn<TItem> column) =>
+        !column.Hideable || VisibleColumns.Contains(column.ColumnName);
+
+    private async Task OnSelectAllChanged(bool isSelected)
     {
-        var updated = new HashSet<string>(VisibleColumns, StringComparer.OrdinalIgnoreCase);
-        if (isVisible) updated.Add(columnName);
-        else updated.Remove(columnName);
+        var updated = new HashSet<string>(
+            Columns.Where(c => !c.Hideable || isSelected || VisibleColumns.Contains(c.ColumnName))
+                .Where(c => !c.Hideable || isSelected)
+                .Select(c => c.ColumnName),
+            StringComparer.OrdinalIgnoreCase);
+
         await VisibleColumnsChanged.InvokeAsync(updated);
     }
-    private Task OnColumnCheckedChanged(string columnName, bool value)
+
+    private async Task OnColumnCheckedChanged(string columnName, bool value)
     {
-        return Toggle(columnName, value);
+        var updated = new HashSet<string>(VisibleColumns, StringComparer.OrdinalIgnoreCase);
+        var column = Columns.FirstOrDefault(c =>
+            string.Equals(c.ColumnName, columnName, StringComparison.OrdinalIgnoreCase));
+
+        if (column is null || !column.Hideable)
+            return;
+
+        if (value) updated.Add(columnName);
+        else updated.Remove(columnName);
+
+        foreach (var fixedColumn in Columns.Where(c => !c.Hideable))
+            updated.Add(fixedColumn.ColumnName);
+
+        await VisibleColumnsChanged.InvokeAsync(updated);
     }
 }
