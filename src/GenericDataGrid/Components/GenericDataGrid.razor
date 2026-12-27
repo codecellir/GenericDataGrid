@@ -101,8 +101,9 @@
 
     </MudTable>
     <PaginationComponent Selected="@_request.Pagination.Page" TotalPage="@_totalPages" TotalCount="@_totalCount"
-                         PageSize="@_request.Pagination.PageSize" SelectedChanged="PageChanged"
-                         PageSizeChanged="PageSizeChanged" OnRefresh="ReloadAsync" Loading="@_loading" />
+                         PageSize="@_request.Pagination.PageSize" PageSizes="PageSizes"
+                         SelectedChanged="PageChanged" PageSizeChanged="PageSizeChanged"
+                         OnRefresh="ReloadAsync" Loading="@_loading" />
     @if (_exportError is not null)
     {
         <MudAlert Severity="Severity.Error" Class="ma-2">@_exportError</MudAlert>
