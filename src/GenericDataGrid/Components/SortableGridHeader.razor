@@ -4,6 +4,37 @@
     {
         <MudIconButton Size="Size.Small" Icon="@SortIcon" OnClick="ToggleSort" />
     }
+    @if (Searchable)
+    {
+        <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+            <ActivatorContent Context="menu">
+                <MudIconButton Size="Size.Small"
+                               Icon="@Icons.Material.Filled.Search"
+                               Color="@(!string.IsNullOrWhiteSpace(CurrentSearch) ? Color.Primary : Color.Default)"
+                               aria-label="@($"جستجو در {Title}")"
+                               OnClick="@(() => menu.ToggleAsync())" />
+            </ActivatorContent>
+            <ChildContent>
+                <MudPaper Class="pa-3 gdg-filter-menu" Elevation="8" Style="min-width:240px">
+                    <MudText Typo="Typo.subtitle2" Class="mb-2">جستجو در «@Title»</MudText>
+                    <MudTextField T="string" @bind-Value="_searchValue"
+                                  Placeholder="عبارت مورد جستجو"
+                                  Adornment="Adornment.Start"
+                                  AdornmentIcon="@Icons.Material.Filled.Search"
+                                  Immediate="false"
+                                  Margin="Margin.Dense"
+                                  Clearable="true"
+                                  OnKeyUp="SearchKeyUp" />
+                    <MudStack Row="true" Class="mt-2">
+                        <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled"
+                                   OnClick="ApplyColumnSearch">جستجو</MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined"
+                                   OnClick="ClearColumnSearch">پاک کردن</MudButton>
+                    </MudStack>
+                </MudPaper>
+            </ChildContent>
+        </MudMenu>
+    }
     @if (UseFilter)
     {
         <MudMenu Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
