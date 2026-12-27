@@ -11,6 +11,7 @@ public sealed class GridColumn<TItem>
     public bool Reorderable { get; set; } = true;
     public bool Sortable { get; set; } = true;
     public bool UseFilter { get; set; } = true;
+    public bool Searchable { get; set; } = true;
     public FilterType FilterType { get; set; } = FilterType.String;
     public Type? EnumType { get; set; }
     public string? Width { get; set; }
