@@ -335,7 +335,24 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                 throw new InvalidOperationException("ستونی برای خروجی انتخاب نشده است.");
 
             var pageSize = Math.Clamp(ExportPageSize, 1, 10000);
-            var firstResult = await LoadData(CreateExportRequest(1, pageSize));
+            var searchSnapshot = _search;
+            var sortColumnSnapshot = _sortColumn;
+            var sortOrderSnapshot = _sortOrder;
+            var filtersSnapshot = _filters.Values
+                .Where(f => f.IsActive)
+                .Select(f => new FilterData
+                {
+                    ColumnName = f.ColumnName,
+                    Type = f.Type,
+                    Operation = f.Operation,
+                    Value = f.Value,
+                    Value2 = f.Value2,
+                    IsActive = f.IsActive
+                })
+                .ToList();
+
+            var firstResult = await LoadData(CreateExportRequest(
+                1, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot));
             var totalPages = Math.Max(1, firstResult.TotalPages);
 
             using var workbook = new XLWorkbook();
@@ -354,7 +371,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
             for (var page = 2; page <= totalPages; page++)
             {
-                var result = await LoadData(CreateExportRequest(page, pageSize));
+                var result = await LoadData(CreateExportRequest(
+                    page, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot));
                 WriteExportRows(worksheet, exportColumns, result.Items, ref nextRow);
             }
 
@@ -384,11 +402,17 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         }
     }
 
-    private GridRequest CreateExportRequest(int page, int pageSize) => new()
+    private static GridRequest CreateExportRequest(
+        int page,
+        int pageSize,
+        string search,
+        string sortColumn,
+        string sortOrder,
+        List<FilterData> filters) => new()
     {
-        Pagination = new(page, pageSize, _search),
-        Sort = new(_sortOrder, _sortColumn),
-        Filters = _filters.Values.Where(f => f.IsActive).ToList()
+        Pagination = new(page, pageSize, search),
+        Sort = new(sortOrder, sortColumn),
+        Filters = filters
     };
 
     private static void WriteExportRows(
