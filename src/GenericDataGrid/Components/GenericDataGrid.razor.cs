@@ -19,6 +19,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter, EditorRequired] public IReadOnlyList<GridColumn<TItem>> Columns { get; set; } = [];
     [Parameter, EditorRequired] public Func<GridRequest, Task<GridResult<TItem>>> LoadData { get; set; } = default!;
     [Parameter] public EventCallback<TItem> RowClick { get; set; }
+    [Parameter] public EventCallback<HashSet<TItem>> SelectedItemsChanged { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
     [Parameter] public bool Dense { get; set; } = true;
     [Parameter] public bool Compact { get; set; }
@@ -35,6 +36,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private List<TItem> _items = [];
     private TItem? _selectedItem;
     private bool _hasSelectedItem;
+    private HashSet<TItem> _selectedItems = [];
     private List<GridColumn<TItem>> _orderedColumns = [];
     private bool _loading;
     private bool _exporting;
@@ -60,8 +62,14 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private string EffectiveSelectedRowColor =>
         string.IsNullOrWhiteSpace(Options.SelectedRowColor) ? "#E3F2FD" : Options.SelectedRowColor;
 
-    private string GetRowClass(TItem item, int rowNumber) =>
-        (_hasSelectedItem && EqualityComparer<TItem>.Default.Equals(_selectedItem!, item) ? "gdg-selected-row " : "") + "cursor-pointer";
+    private string GetRowClass(TItem item, int rowNumber)
+    {
+        var isSelected = Options.EnableMultiSelect
+            ? _selectedItems.Contains(item)
+            : _hasSelectedItem && EqualityComparer<TItem>.Default.Equals(_selectedItem!, item);
+
+        return (isSelected ? "gdg-selected-row " : "") + "cursor-pointer";
+    }
 
     private sealed class GridUserSettings
     {
@@ -571,8 +579,18 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task HandleRowClick(TableRowClickEventArgs<TItem> args)
     {
-        _selectedItem = args.Item;
-        _hasSelectedItem = true;
+        if (!Options.EnableMultiSelect)
+        {
+            _selectedItem = args.Item;
+            _hasSelectedItem = true;
+        }
+
         await RowClick.InvokeAsync(args.Item);
+    }
+
+    private async Task HandleSelectedItemsChanged(HashSet<TItem> selectedItems)
+    {
+        _selectedItems = selectedItems;
+        await SelectedItemsChanged.InvokeAsync(_selectedItems);
     }
 }
