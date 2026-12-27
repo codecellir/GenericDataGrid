@@ -1,15 +1,27 @@
 <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="gdg-pagination pa-2">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-        <MudText Typo="Typo.caption">Total: @TotalCount</MudText>
-        <MudSelect T="int" Value="PageSize" ValueChanged="PageSizeChanged" Label="Rows/page" Dense="true" Margin="Margin.Dense" Style="width:100px">
+        <MudText Typo="Typo.caption">تعداد کل ردیف ها: @TotalCount</MudText>
+        <MudSelect T="int"
+                   Value="PageSize"
+                   ValueChanged="PageSizeChanged"
+                   Label="تعداد در صفحه"
+                   Dense="true"
+                   Margin="Margin.Dense" Style="width:100px" 
+                   Variant="Variant.Outlined">
             @foreach (var size in PageSizes)
             {
                 <MudSelectItem T="int" Value="@size">@size</MudSelectItem>
             }
         </MudSelect>
     </MudStack>
-    <MudPagination Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small"
-                   Count="@Math.Max(1, TotalPage)" Selected="@Selected"
-                   SelectedChanged="SelectedChanged" ShowFirstButton="true" ShowLastButton="true" />
+    <MudPagination Color="Color.Primary"
+                   Variant="Variant.Outlined"
+                   Size="Size.Small"
+                   BoundaryCount="3"
+                   Count="@Math.Max(1, TotalPage)"
+                   Selected="@Selected"
+                   SelectedChanged="SelectedChanged"
+                   ShowFirstButton="true"
+                   ShowLastButton="true" />
     <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Primary" OnClick="OnRefresh" />
 </MudStack>

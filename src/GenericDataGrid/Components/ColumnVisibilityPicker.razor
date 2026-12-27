@@ -3,7 +3,7 @@
 <div class="column-picker-root @(_isOpen ? "column-picker-root-open" : null)"
      @onkeydown="HandlePickerKeyDown">
     <MudTooltip Text="مدیریت نمایش و ترتیب ستون‌ها">
-        <MudButton Variant="Variant.Text"
+        <MudButton Variant="Variant.Outlined"
                    Color="Color.Default"
                    StartIcon="@Icons.Material.Filled.ViewColumn"
                    Size="Size.Small"
@@ -38,9 +38,9 @@
                 </MudStack>
 
                 <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="column-picker-summary">
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">@SelectedCount از @Columns.Count ستون فعال</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Primary">@SelectedCount از @Columns.Count ستون فعال</MudText>
                     <MudButton Variant="Variant.Text"
-                               Color="Color.Primary"
+                               Color="@(AllSelected?Color.Error:Color.Primary)"
                                Size="Size.Small"
                                StartIcon="@(AllSelected ? Icons.Material.Filled.DoneAll : Icons.Material.Outlined.SelectAll)"
                                Class="column-picker-select-all"
@@ -103,7 +103,7 @@
                         </MudStack>
                     }
                 </MudStack>
-                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="column-picker-hint">
+                <MudText Typo="Typo.caption" Color="Color.Default" Class="column-picker-hint">
                     برای تغییر ترتیب، از فلش‌های کنار هر ستون استفاده کنید.
                 </MudText>
             </MudStack>
