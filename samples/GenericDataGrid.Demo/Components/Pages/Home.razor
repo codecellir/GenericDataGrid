@@ -16,7 +16,7 @@
     private Product? _selected;
     private readonly List<GridColumn<Product>> _columns =
     [
-        new() { ColumnName = "Id", Title = "شناسه", Hideable = false, FilterType = FilterType.Numeric, ValueSelector = p => p.Id },
+        new() { ColumnName = "Id", Title = "شناسه", Hideable = false, Reorderable = false, FilterType = FilterType.Numeric, ValueSelector = p => p.Id },
         new() { ColumnName = "Name", Title = "نام", FilterType = FilterType.String, ValueSelector = p => p.Name },
         new() { ColumnName = "Category", Title = "دسته", FilterType = FilterType.EnumString, ValueSelector = p => p.Category },
         new() { ColumnName = "Price", Title = "قیمت", FilterType = FilterType.Numeric, ValueSelector = p => $"{p.Price:N0} IRR" },
