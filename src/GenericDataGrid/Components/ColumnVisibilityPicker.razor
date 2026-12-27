@@ -10,13 +10,16 @@
                    Size="Size.Small"
                    Class="column-picker-trigger">
             ستون‌ها
-            <MudChip T="string"
-                     Size="Size.Small"
-                     Variant="Variant.Filled"
-                     Color="Color.Primary"
-                     Class="column-picker-count">
-                @SelectedCount/@Columns.Count
-            </MudChip>
+            @if (SelectedCount < Columns.Count)
+            {
+                <MudChip T="string"
+                         Size="Size.Small"
+                         Variant="Variant.Filled"
+                         Color="Color.Primary"
+                         Class="column-picker-count">
+                    @SelectedCount/@Columns.Count
+                </MudChip>
+            }
         </MudButton>
     </ActivatorContent>
     <ChildContent>
@@ -24,7 +27,10 @@
             <MudStack Spacing="1">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="px-1">
                     <MudText Typo="Typo.subtitle2" Class="font-weight-bold">نمایش ستون‌ها</MudText>
-                    <MudText Typo="Typo.caption" Color="Color.Secondary">@SelectedCount از @Columns.Count</MudText>
+                    @if (SelectedCount < Columns.Count)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@SelectedCount از @Columns.Count</MudText>
+                    }
                 </MudStack>
 
                 <MudButton Variant="Variant.Text"
