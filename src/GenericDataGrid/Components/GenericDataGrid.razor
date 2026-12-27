@@ -97,6 +97,29 @@
                 </MudTd>
             }
         </RowTemplate>
+        <LoadingContentBody>
+            @for (var row = 0; row < 6; row++)
+            {
+                <tr class="gdg-skeleton-row">
+                    @if (Options.EnableMultiSelect)
+                    {
+                        <td class="mud-table-cell gdg-skeleton-selection">
+                            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="18px" Height="18px" />
+                        </td>
+                    }
+                    <td class="mud-table-cell gdg-skeleton-number">
+                        <MudSkeleton Width="22px" Height="14px" />
+                    </td>
+                    @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
+                    {
+                        <td class="mud-table-cell">
+                            <MudSkeleton Width="@(row % 3 == 0 ? "78%" : row % 3 == 1 ? "58%" : "68%")"
+                                         Height="16px" />
+                        </td>
+                    }
+                </tr>
+            }
+        </LoadingContentBody>
         <NoRecordsContent><MudText Class="pa-4">رکوردی یافت نشد.</MudText></NoRecordsContent>
 
     </MudTable>
@@ -152,6 +175,24 @@
 
     .gdg-root .mud-table-body tr.gdg-selected-row > td.mud-table-cell {
         background-color: var(--gdg-selected-row-color) !important;
+    }
+
+    .gdg-root .gdg-skeleton-row .mud-table-cell {
+        height: 48px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--mud-palette-table-lines);
+    }
+
+    .gdg-root .gdg-skeleton-selection {
+        width: 48px;
+    }
+
+    .gdg-root .gdg-skeleton-number {
+        width: 52px;
+    }
+
+    .gdg-root .gdg-skeleton-row .mud-skeleton {
+        border-radius: 6px;
     }
 
     .gdg-root .gdg-compact .mud-table-cell {
