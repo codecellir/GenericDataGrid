@@ -32,7 +32,7 @@
         </HeaderContent>
         <RowTemplate>
             <MudTd>@(_request.Pagination.Page * _request.Pagination.PageSize - _request.Pagination.PageSize + _items.IndexOf(context) + 1)</MudTd>
-            @foreach (var column in Columns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
+            @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
             {
                 <MudTd DataLabel="@column.Title">
                     @if (column.Template is not null)
