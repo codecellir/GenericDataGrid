@@ -34,6 +34,12 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private GridRequest _request = new();
     private IJSObjectReference? _storageModule;
 
+    private sealed class ColumnSettings
+    {
+        public List<string>? VisibleColumns { get; set; }
+        public List<string>? ColumnOrder { get; set; }
+    }
+
     protected override void OnParametersSet()
     {
         if (!_visibilityInitialized)
@@ -66,29 +72,29 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             _storageModule = await JS.InvokeAsync<IJSObjectReference>(
                 "import", "./_content/GenericDataGrid/genericDataGrid.js");
 
-            var savedOrderJson = await _storageModule.InvokeAsync<string?>("getItem", $"{VisibilityStorageKey}:order");
-            if (!string.IsNullOrWhiteSpace(savedOrderJson))
-            {
-                var savedOrder = JsonSerializer.Deserialize<List<string>>(savedOrderJson);
-                if (savedOrder is not null)
-                    ApplyColumnOrder(savedOrder);
-            }
-
             var json = await _storageModule.InvokeAsync<string?>("getItem", VisibilityStorageKey);
             if (!string.IsNullOrWhiteSpace(json))
             {
-                var savedColumns = JsonSerializer.Deserialize<HashSet<string>>(json);
-                if (savedColumns is not null)
-                {
-                    var allowedColumns = Columns
-                        .Where(c => c.Hideable)
-                        .Select(c => c.ColumnName)
-                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                using var document = JsonDocument.Parse(json);
 
-                    _visibleColumns = savedColumns
-                        .Where(allowedColumns.Contains)
-                        .Concat(Columns.Where(c => !c.Hideable).Select(c => c.ColumnName))
-                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                // Backward compatibility: older versions stored only the visible-column array.
+                if (document.RootElement.ValueKind == JsonValueKind.Array)
+                {
+                    var savedColumns = JsonSerializer.Deserialize<HashSet<string>>(json);
+                    if (savedColumns is not null)
+                        RestoreVisibleColumns(savedColumns);
+                }
+                else if (document.RootElement.ValueKind == JsonValueKind.Object)
+                {
+                    var settings = JsonSerializer.Deserialize<ColumnSettings>(json);
+                    if (settings is not null)
+                    {
+                        if (settings.ColumnOrder is not null)
+                            ApplyColumnOrder(settings.ColumnOrder);
+
+                        if (settings.VisibleColumns is not null)
+                            RestoreVisibleColumns(settings.VisibleColumns);
+                    }
                 }
             }
 
@@ -104,12 +110,31 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         }
     }
 
-    private async Task PersistColumnVisibilityAsync()
+    private void RestoreVisibleColumns(IEnumerable<string> savedColumns)
+    {
+        var allowedColumns = Columns
+            .Where(c => c.Hideable)
+            .Select(c => c.ColumnName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        _visibleColumns = savedColumns
+            .Where(allowedColumns.Contains)
+            .Concat(Columns.Where(c => !c.Hideable).Select(c => c.ColumnName))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private async Task PersistColumnSettingsAsync()
     {
         if (string.IsNullOrWhiteSpace(VisibilityStorageKey) || _storageModule is null)
             return;
 
-        var json = JsonSerializer.Serialize(_visibleColumns);
+        var settings = new ColumnSettings
+        {
+            VisibleColumns = _visibleColumns.ToList(),
+            ColumnOrder = _orderedColumns.Select(c => c.ColumnName).ToList()
+        };
+
+        var json = JsonSerializer.Serialize(settings);
         await _storageModule.InvokeVoidAsync("setItem", VisibilityStorageKey, json);
     }
 
@@ -139,11 +164,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     {
         ApplyColumnOrder(order);
 
-        if (!string.IsNullOrWhiteSpace(VisibilityStorageKey) && _storageModule is not null)
-        {
-            var json = JsonSerializer.Serialize(_orderedColumns.Select(c => c.ColumnName));
-            await _storageModule.InvokeVoidAsync("setItem", $"{VisibilityStorageKey}:order", json);
-        }
+        await PersistColumnSettingsAsync();
 
         await InvokeAsync(StateHasChanged);
     }
@@ -237,7 +258,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             .Concat(Columns.Where(c => !c.Hideable).Select(c => c.ColumnName))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        await PersistColumnVisibilityAsync();
+        await PersistColumnSettingsAsync();
         await InvokeAsync(StateHasChanged);
     }
 
