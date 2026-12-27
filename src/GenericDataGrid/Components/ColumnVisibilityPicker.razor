@@ -23,6 +23,7 @@
         </MudButton>
     </ActivatorContent>
     <ChildContent>
+        <MudMenuItem AutoClose="false" Class="column-picker-menu-item">
         <MudPaper Class="column-picker-panel pa-2" Elevation="8">
             <MudStack Spacing="1">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="px-1">
@@ -96,10 +97,21 @@
                 </MudStack>
             </MudStack>
         </MudPaper>
+        </MudMenuItem>
     </ChildContent>
 </MudMenu>
 
 <style>
+    .column-picker-menu-item {
+        padding: 0 !important;
+        min-height: 0 !important;
+        cursor: default !important;
+    }
+
+    .column-picker-menu-item:hover {
+        background: transparent !important;
+    }
+
     .column-picker-trigger {
         gap: 4px;
         min-width: 0;
