@@ -1,10 +1,11 @@
 @typeparam TItem
 
-<MudPaper Outlined="true" Elevation="0" Class="gdg-root">
+<MudPaper Outlined="true" Elevation="0" Class="gdg-root"
+          Style="@($"--gdg-selected-row-color: {EffectiveSelectedRowColor};")">
     <MudTable T="TItem" Items="@_items" Dense="@(Dense || Compact)" Class="@(Compact ? "gdg-compact" : null)" Hover="true" Bordered="true" Striped="true"
               Loading="@_loading" FixedHeader="true" Height="@Height" Breakpoint="Breakpoint.None"
               Virtualize="@Virtualize" ItemSize="@EffectiveItemSize" OverscanCount="@Math.Max(0, OverscanCount)"
-              RowClass="cursor-pointer" OnRowClick="HandleRowClick">
+              RowClassFunc="GetRowClass" OnRowClick="HandleRowClick">
         <ToolBarContent>
             @if (ToolbarContent is not null)
             {
@@ -103,6 +104,10 @@
 
     .gdg-search-field {
         min-width: 190px;
+    }
+
+    .gdg-root .mud-table-body tr.gdg-selected-row > td.mud-table-cell {
+        background-color: var(--gdg-selected-row-color) !important;
     }
 
     .gdg-root .gdg-compact .mud-table-cell {
