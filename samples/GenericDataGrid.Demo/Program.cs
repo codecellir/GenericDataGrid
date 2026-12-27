@@ -11,8 +11,9 @@ var app = builder.Build();
 app.UseStaticFiles();
 app.UseAntiforgery();
 
-app.MapGet("/api/products", (int page, int pageSize, string? search, string? sortColumn, string? sortOrder, string? filters, ProductRepository repo) =>
-    repo.Query(page, pageSize, search ?? "", sortColumn ?? "", sortOrder ?? "", filters ?? ""));
+app.MapGet("/api/products", (int page, int pageSize, string? search, string? sortColumn, string? sortOrder,
+    string? filters, string? columnSearches, ProductRepository repo) =>
+    repo.Query(page, pageSize, search ?? "", sortColumn ?? "", sortOrder ?? "", filters ?? "", columnSearches ?? ""));
 
 app.MapRazorComponents<GenericDataGrid.Demo.Components.App>().AddInteractiveServerRenderMode();
 app.Run();
