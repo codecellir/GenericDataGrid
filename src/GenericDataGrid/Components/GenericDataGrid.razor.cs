@@ -1,11 +1,12 @@
-using ClosedXML.Excel;
 using GenericDataGrid.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using MudBlazor;
-using System.Globalization;
 using System.Text.Json;
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace GenericDataGrid.Components;
 
@@ -26,7 +27,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter] public int OverscanCount { get; set; } = 3;
     [Parameter] public string? Height { get; set; }
     [Parameter] public int InitialPageSize { get; set; } = 10;
-    [Parameter] public int ExportPageSize { get; set; } = 100;
+    [Parameter] public int ExportPageSize { get; set; } = 500;
+    [Parameter] public GridOptions Options { get; set; } = new();
     [Parameter] public string? VisibilityStorageKey { get; set; }
     [Parameter] public string? SettingsStorageKey { get; set; }
 
@@ -333,12 +335,13 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task ExportExcelAsync()
     {
-        if (_exporting) return;
+        if (!Options.EnableExcelExport || _exporting) return;
 
         _exporting = true;
         _exportError = null;
         await InvokeAsync(StateHasChanged);
 
+        string? tempFilePath = null;
         try
         {
             var exportColumns = _orderedColumns
@@ -348,7 +351,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             if (exportColumns.Count == 0)
                 throw new InvalidOperationException("ستونی برای خروجی انتخاب نشده است.");
 
-            var pageSize = Math.Clamp(ExportPageSize, 1, 10000);
+            var pageSize = Math.Clamp(ExportPageSize, 1, 5000);
             var searchSnapshot = _search;
             var sortColumnSnapshot = _sortColumn;
             var sortOrderSnapshot = _sortOrder;
@@ -367,43 +370,63 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
             var firstResult = await LoadDataSafelyAsync(CreateExportRequest(
                 1, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot));
-            var totalPages = Math.Max(1, firstResult.TotalPages);
 
-            using var workbook = new XLWorkbook();
-            var worksheet = workbook.Worksheets.Add("Data");
+            const int excelMaxRows = 1_048_576;
+            var totalRows = Math.Min((long)firstResult.TotalCount, excelMaxRows - 1L);
+            var totalPages = (int)Math.Ceiling(totalRows / pageSize);
 
-            for (var columnIndex = 0; columnIndex < exportColumns.Count; columnIndex++)
+            tempFilePath = Path.Combine(Path.GetTempPath(), $"GenericDataGrid_{Guid.NewGuid():N}.xlsx");
+            await using (var fileStream = new FileStream(
+                tempFilePath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
+                bufferSize: 64 * 1024, options: FileOptions.SequentialScan))
+            using (var document = SpreadsheetDocument.Create(fileStream, SpreadsheetDocumentType.Workbook))
             {
-                var cell = worksheet.Cell(1, columnIndex + 1);
-                cell.Value = exportColumns[columnIndex].Title;
-                cell.Style.Font.Bold = true;
-                cell.Style.Fill.BackgroundColor = XLColor.LightGray;
+                var workbookPart = document.AddWorkbookPart();
+                workbookPart.Workbook = new Workbook();
+                var worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
+
+                using (var writer = OpenXmlWriter.Create(worksheetPart))
+                {
+                    writer.WriteStartElement(new Worksheet());
+                    writer.WriteStartElement(new SheetData());
+
+                    WriteExcelRow(writer, 1, exportColumns.Select(c => (object?)c.Title));
+
+                    var nextRow = 2;
+                    var writtenRows = WriteExcelRows(writer, nextRow, exportColumns, firstResult.Items, totalRows);
+                    nextRow += writtenRows;
+
+                    for (var page = 2; page <= totalPages && nextRow <= excelMaxRows; page++)
+                    {
+                        var result = await LoadDataSafelyAsync(CreateExportRequest(
+                            page, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot));
+
+                        writtenRows = WriteExcelRows(writer, nextRow, exportColumns, result.Items, totalRows - (nextRow - 2));
+                        nextRow += writtenRows;
+                        if (writtenRows == 0) break;
+                    }
+
+                    writer.WriteEndElement(); // SheetData
+                    writer.WriteEndElement(); // Worksheet
+                }
+
+                var sheets = workbookPart.Workbook.AppendChild(new Sheets());
+                sheets.Append(new Sheet
+                {
+                    Id = workbookPart.GetIdOfPart(worksheetPart),
+                    SheetId = 1,
+                    Name = "Data"
+                });
+                workbookPart.Workbook.Save();
             }
-
-            var nextRow = 2;
-            WriteExportRows(worksheet, exportColumns, firstResult.Items, ref nextRow);
-
-            for (var page = 2; page <= totalPages; page++)
-            {
-                var result = await LoadDataSafelyAsync(CreateExportRequest(
-                    page, pageSize, searchSnapshot, sortColumnSnapshot, sortOrderSnapshot, filtersSnapshot));
-                WriteExportRows(worksheet, exportColumns, result.Items, ref nextRow);
-            }
-
-            worksheet.SheetView.FreezeRows(1);
-            worksheet.RangeUsed()?.SetAutoFilter();
-            worksheet.Columns().AdjustToContents();
-
-            using var stream = new MemoryStream();
-            workbook.SaveAs(stream);
 
             _storageModule ??= await JS.InvokeAsync<IJSObjectReference>("import", JavaScriptModulePath);
+            await using var downloadStream = new FileStream(
+                tempFilePath, FileMode.Open, FileAccess.Read, FileShare.Read,
+                bufferSize: 64 * 1024, options: FileOptions.Asynchronous | FileOptions.SequentialScan);
+            using var streamReference = new DotNetStreamReference(downloadStream);
             var fileName = $"GenericDataGrid_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
-            await _storageModule.InvokeVoidAsync(
-                "downloadFile",
-                fileName,
-                ExcelContentType,
-                Convert.ToBase64String(stream.ToArray()));
+            await _storageModule.InvokeVoidAsync("downloadStream", fileName, ExcelContentType, streamReference);
         }
         catch (Exception ex)
         {
@@ -411,6 +434,12 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         }
         finally
         {
+            if (tempFilePath is not null)
+            {
+                try { File.Delete(tempFilePath); }
+                catch { /* Temporary file cleanup is best-effort. */ }
+            }
+
             _exporting = false;
             await InvokeAsync(StateHasChanged);
         }
@@ -429,56 +458,92 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         Filters = filters
     };
 
-    private static void WriteExportRows(
-        IXLWorksheet worksheet,
+    private static int WriteExcelRows(
+        OpenXmlWriter writer,
+        int firstRow,
         IReadOnlyList<GridColumn<TItem>> columns,
         IEnumerable<TItem> items,
-        ref int nextRow)
+        long remainingRows)
     {
+        var rowNumber = firstRow;
+        var written = 0;
         foreach (var item in items)
         {
-            for (var columnIndex = 0; columnIndex < columns.Count; columnIndex++)
-            {
-                var value = columns[columnIndex].ValueSelector?.Invoke(item);
-                SetExcelCellValue(worksheet.Cell(nextRow, columnIndex + 1), value);
-            }
+            if (written >= remainingRows || rowNumber > 1_048_576)
+                break;
 
-            nextRow++;
+            WriteExcelRow(writer, rowNumber, columns.Select(c => c.ValueSelector?.Invoke(item)));
+            rowNumber++;
+            written++;
         }
+
+        return written;
     }
 
-    private static void SetExcelCellValue(IXLCell cell, object? value)
+    private static void WriteExcelRow(OpenXmlWriter writer, int rowIndex, IEnumerable<object?> values)
     {
-        switch (value)
+        writer.WriteStartElement(new Row { RowIndex = (uint)rowIndex });
+
+        var columnIndex = 0;
+        foreach (var value in values)
         {
-            case null:
-                cell.Value = string.Empty;
-                break;
-            case bool boolean:
-                cell.Value = boolean;
-                break;
-            case DateTime dateTime:
-                cell.Value = dateTime;
-                break;
-            case DateTimeOffset dateTimeOffset:
-                cell.Value = dateTimeOffset.DateTime;
-                break;
-            case decimal number:
-                cell.Value = number;
-                break;
-            case byte or sbyte or short or ushort or int or uint or long or ulong:
-                cell.Value = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
-                break;
-            case float or double:
-                cell.Value = Convert.ToDouble(value, CultureInfo.InvariantCulture);
-                break;
-            case Enum enumValue:
-                cell.Value = enumValue.ToString();
-                break;
-            default:
-                cell.Value = Convert.ToString(value, CultureInfo.CurrentCulture) ?? "";
-                break;
+            columnIndex++;
+            var cell = new Cell { CellReference = $"{GetExcelColumnName(columnIndex)}{rowIndex}" };
+
+            switch (value)
+            {
+                case null:
+                    cell.DataType = CellValues.InlineString;
+                    writer.WriteStartElement(cell);
+                    writer.WriteElement(new InlineString(new Text(string.Empty)));
+                    writer.WriteEndElement();
+                    break;
+                case bool boolean:
+                    cell.DataType = CellValues.Boolean;
+                    cell.CellValue = new CellValue(boolean ? "1" : "0");
+                    writer.WriteElement(cell);
+                    break;
+                case byte or sbyte or short or ushort or int or uint or long or ulong or decimal or float or double:
+                    cell.DataType = CellValues.Number;
+                    cell.CellValue = new CellValue(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
+                    writer.WriteElement(cell);
+                    break;
+                case DateTime dateTime:
+                    WriteInlineStringCell(writer, cell, dateTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
+                    break;
+                case DateTimeOffset dateTimeOffset:
+                    WriteInlineStringCell(writer, cell, dateTimeOffset.ToString("yyyy-MM-dd HH:mm:ss zzz", System.Globalization.CultureInfo.InvariantCulture));
+                    break;
+                case Enum enumValue:
+                    WriteInlineStringCell(writer, cell, enumValue.ToString());
+                    break;
+                default:
+                    WriteInlineStringCell(writer, cell, Convert.ToString(value, System.Globalization.CultureInfo.CurrentCulture) ?? "");
+                    break;
+            }
         }
+
+        writer.WriteEndElement();
+    }
+
+    private static void WriteInlineStringCell(OpenXmlWriter writer, Cell cell, string value)
+    {
+        cell.DataType = CellValues.InlineString;
+        writer.WriteStartElement(cell);
+        writer.WriteElement(new InlineString(new Text(value) { Space = SpaceProcessingModeValues.Preserve }));
+        writer.WriteEndElement();
+    }
+
+    private static string GetExcelColumnName(int columnNumber)
+    {
+        var name = string.Empty;
+        while (columnNumber > 0)
+        {
+            var remainder = (columnNumber - 1) % 26;
+            name = (char)('A' + remainder) + name;
+            columnNumber = (columnNumber - 1) / 26;
+        }
+        return name;
     }
 
     public async ValueTask DisposeAsync()
