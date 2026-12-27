@@ -37,7 +37,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     {
         if (!_visibilityInitialized)
         {
-            _visibleColumns = Columns.Where(c => c.Visible).Select(c => c.ColumnName)
+            _visibleColumns = Columns.Where(c => !c.Hideable || c.Visible).Select(c => c.ColumnName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             _visibilityInitialized = true;
         }
@@ -73,12 +73,13 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                 return;
 
             var allowedColumns = Columns
-                .Where(c => c.Visible)
+                .Where(c => c.Hideable && c.Visible)
                 .Select(c => c.ColumnName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             _visibleColumns = savedColumns
                 .Where(allowedColumns.Contains)
+                .Concat(Columns.Where(c => !c.Hideable).Select(c => c.ColumnName))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             await InvokeAsync(StateHasChanged);
@@ -181,7 +182,16 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task VisibilityChanged(HashSet<string> visible)
     {
-        _visibleColumns = new HashSet<string>(visible, StringComparer.OrdinalIgnoreCase);
+        var hideableColumns = Columns
+            .Where(c => c.Hideable && c.Visible)
+            .Select(c => c.ColumnName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        _visibleColumns = visible
+            .Where(hideableColumns.Contains)
+            .Concat(Columns.Where(c => !c.Hideable).Select(c => c.ColumnName))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         await PersistColumnVisibilityAsync();
         await InvokeAsync(StateHasChanged);
     }
