@@ -15,6 +15,25 @@
             }
             <MudSpacer />
             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="gdg-toolbar-actions">
+                @if (Options.EnableMultiSelect)
+                {
+                    <MudTooltip Text="تعداد ردیف‌های انتخاب‌شده">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                 Color="@(_selectedItems.Count > 0 ? Color.Primary : Color.Default)"
+                                 Icon="@Icons.Material.Filled.CheckBox">
+                            انتخاب‌شده: @_selectedItems.Count
+                        </MudChip>
+                    </MudTooltip>
+                }
+                @if (!string.IsNullOrWhiteSpace(EffectiveSortDescription))
+                {
+                    <MudTooltip Text="مرتب‌سازی فعال">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                 Color="Color.Info" Icon="@Icons.Material.Filled.Sort">
+                            @EffectiveSortDescription
+                        </MudChip>
+                    </MudTooltip>
+                }
                 @if (Options.EnableExcelExport)
                 {
                     <MudTooltip Text="دریافت خروجی اکسل">
@@ -33,9 +52,20 @@
                 <ColumnVisibilityPicker TItem="TItem" Columns="_orderedColumns" VisibleColumns="_visibleColumns"
                                         VisibleColumnsChanged="VisibilityChanged" ColumnOrderChanged="ColumnOrderChanged" />
             </MudStack>
-            <MudTextField T="string" Value="_search" ValueChanged="SearchChanged"
-                          Placeholder="جستجو" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
-                          Immediate="false" OnKeyUp="SearchKeyUp" Class="mt-0 gdg-search-field" />
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0" Class="gdg-search-container">
+                <MudTextField T="string" Value="_search" ValueChanged="SearchChanged"
+                              Placeholder="جستجو" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                              Immediate="false" OnKeyUp="SearchKeyUp" Class="mt-0 gdg-search-field" />
+                @if (!string.IsNullOrWhiteSpace(_search))
+                {
+                    <MudTooltip Text="پاک کردن جستجو">
+                        <MudIconButton Icon="@Icons.Material.Filled.Close"
+                                       Color="Color.Default" Size="Size.Small"
+                                       Disabled="@_loading" OnClick="ClearSearchAsync"
+                                       Class="gdg-clear-search" />
+                    </MudTooltip>
+                }
+            </MudStack>
         </ToolBarContent>
         <HeaderContent>
             <MudTh>#</MudTh>
@@ -72,7 +102,7 @@
     </MudTable>
     <PaginationComponent Selected="@_request.Pagination.Page" TotalPage="@_totalPages" TotalCount="@_totalCount"
                          PageSize="@_request.Pagination.PageSize" SelectedChanged="PageChanged"
-                         PageSizeChanged="PageSizeChanged" OnRefresh="ReloadAsync" />
+                         PageSizeChanged="PageSizeChanged" OnRefresh="ReloadAsync" Loading="@_loading" />
     @if (_exportError is not null)
     {
         <MudAlert Severity="Severity.Error" Class="ma-2">@_exportError</MudAlert>
@@ -93,6 +123,7 @@
 
     .gdg-toolbar-actions {
         flex-shrink: 0;
+        flex-wrap: wrap;
     }
 
     .gdg-toolbar-button {
@@ -104,8 +135,18 @@
         letter-spacing: 0;
     }
 
-    .gdg-search-field {
+    .gdg-search-container {
         min-width: 190px;
+        align-items: center;
+    }
+
+    .gdg-search-field {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .gdg-clear-search {
+        flex-shrink: 0;
     }
 
     .gdg-root .mud-table-body tr.gdg-selected-row > td.mud-table-cell {
@@ -132,7 +173,7 @@
             flex-wrap: wrap;
         }
 
-        .gdg-search-field {
+        .gdg-search-container {
             flex: 1 1 100%;
             min-width: 100%;
             order: 2;
