@@ -1,9 +1,9 @@
-using GenericDataGrid.Models;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
+using GenericDataGrid.Core;
 
 namespace GenericDataGrid.Components;
 

@@ -1,4 +1,4 @@
-namespace GenericDataGrid.Models;
+namespace GenericDataGrid.Core;
 
 public sealed class GridResult<TItem>
 {

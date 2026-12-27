@@ -1,5 +1,5 @@
+using GenericDataGrid.Core;
 using GenericDataGrid.Demo.Models;
-using GenericDataGrid.Models;
 
 namespace GenericDataGrid.Demo.Services;
 

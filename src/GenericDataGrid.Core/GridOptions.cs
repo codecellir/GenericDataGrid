@@ -1,4 +1,4 @@
-namespace GenericDataGrid.Models;
+namespace GenericDataGrid.Core;
 
 /// <summary>
 /// Optional features and visual settings for the generic data grid.

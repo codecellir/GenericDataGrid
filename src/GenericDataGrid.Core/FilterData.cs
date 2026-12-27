@@ -1,4 +1,4 @@
-namespace GenericDataGrid.Models;
+namespace GenericDataGrid.Core;
 
 /// <summary>Column filter contract, compatible in shape with the existing grid filter model.</summary>
 public sealed class FilterData
