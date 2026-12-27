@@ -66,18 +66,20 @@
                             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0" Class="column-picker-actions">
                                 @if (column.Reorderable)
                                 {
-                                    <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp"
-                                                   Size="Size.Small"
-                                                   Color="Color.Default"
-                                                   Disabled="@(!CanMoveUp(index))"
-                                                   Title="انتقال به بالا"
-                                                   OnClick="@(() => MoveColumn(index, -1))" />
-                                    <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown"
-                                                   Size="Size.Small"
-                                                   Color="Color.Default"
-                                                   Disabled="@(!CanMoveDown(index))"
-                                                   Title="انتقال به پایین"
-                                                   OnClick="@(() => MoveColumn(index, 1))" />
+                                    <MudTooltip Text="انتقال به بالا">
+                                        <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp"
+                                                       Size="Size.Small"
+                                                       Color="Color.Default"
+                                                       Disabled="@(!CanMoveUp(index))"
+                                                       OnClick="@(() => MoveColumn(index, -1))" />
+                                    </MudTooltip>
+                                    <MudTooltip Text="انتقال به پایین">
+                                        <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown"
+                                                       Size="Size.Small"
+                                                       Color="Color.Default"
+                                                       Disabled="@(!CanMoveDown(index))"
+                                                       OnClick="@(() => MoveColumn(index, 1))" />
+                                    </MudTooltip>
                                 }
                                 else
                                 {
@@ -90,8 +92,6 @@
                                 }
                             </MudStack>
                         </MudStack>
-                    }
-                </MudStack>
                     }
                 </MudStack>
             </MudStack>
