@@ -15,7 +15,7 @@ Each column header contains:
 - Column-level filters stored in a `FilterData` list
 - Sorting and server pagination
 - Page size selector and refresh
-- Column visibility picker with select-all and always-visible columns
+- Column visibility picker with select-all, always-visible columns, column reordering and anchored columns
 - Generic row templates and custom value selectors
 - Row click callback
 - Optional fixed grid height with a vertically scrollable body and sticky header
@@ -59,7 +59,7 @@ new GridColumn<Product>
 };
 ```
 
-The column picker includes a select-all option. `Visible` controls the initial visibility; users can subsequently show or hide any hideable column.
+The column picker includes a select-all option and compact move-up/move-down controls. `Visible` controls the initial visibility; users can subsequently show or hide any hideable column.\n\nSet `Reorderable = false` to anchor a column in its original position. Anchored columns cannot be moved; other columns can be reordered around them while the anchored column keeps its exact slot. This is independent of `Hideable`, so a column can be anchored and still be hideable (or vice versa). Column order is persisted alongside visibility when `VisibilityStorageKey` is configured, using the `:order` suffix.
 
 ## Persist column visibility
 
