@@ -24,5 +24,5 @@ export function downloadFile(fileName, contentType, base64Data) {
     anchor.click();
     anchor.remove();
 
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
