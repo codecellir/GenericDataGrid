@@ -19,8 +19,7 @@ public partial class ColumnVisibilityPicker<TItem>
     private async Task OnSelectAllChanged(bool isSelected)
     {
         var updated = new HashSet<string>(
-            Columns.Where(c => !c.Hideable || isSelected || VisibleColumns.Contains(c.ColumnName))
-                .Where(c => !c.Hideable || isSelected)
+            Columns.Where(c => !c.Hideable || isSelected)
                 .Select(c => c.ColumnName),
             StringComparer.OrdinalIgnoreCase);
 
