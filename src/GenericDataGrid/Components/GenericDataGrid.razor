@@ -75,6 +75,8 @@
                     <SortableGridHeader Title="@column.Title" ColumnName="@column.ColumnName"
                                         Sortable="@column.Sortable" UseFilter="@column.UseFilter"
                                         FilterType="@column.FilterType" EnumType="@column.EnumType"
+                                        Searchable="@column.Searchable" CurrentSearch="@GetColumnSearch(column.ColumnName)"
+                                        OnColumnSearchEvent="ColumnSearchChanged"
                                         SortedColumn="@_sortColumn" SortedOrder="@_sortOrder"
                                         CurrentFilter="@GetFilter(column.ColumnName)"
                                         OnSortEvent="SortChanged" OnFilterEvent="FilterChanged" />
