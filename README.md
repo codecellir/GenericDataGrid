@@ -92,7 +92,7 @@ The selected-row color is a component configuration value; it is not included in
 - Optional fixed grid height with a vertically scrollable body and sticky header
 - Optional `Compact` mode for reduced row height, cell padding and typography
 - Optional MudTable virtualization with configurable row size and overscan
-- Optional persistence of column visibility and column order only
+- Optional persistence of column visibility, column order and page size
 - Optional Excel export (disabled by default), enabled through GridOptions
 
 ## Column-level search
@@ -176,8 +176,9 @@ Set `SettingsStorageKey` to persist only the user's grid layout preferences in b
 
 - Visible/hidden columns
 - Column order
+- Page size
 
-The current page, page size, global search, column searches, active filters, and sort column/direction are temporary. They reset to their configured defaults when the grid is initialized and are never restored from or written to localStorage.
+The current page, global search, column searches, active filters, and sort column/direction are temporary. The grid always starts on page 1. Page size is restored from localStorage when available; otherwise, `InitialPageSize` is used.
 
 ```razor
 <GenericDataGrid TItem="Product"
