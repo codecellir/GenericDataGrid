@@ -9,6 +9,35 @@ Each column header contains:
 - Filter type selector logic for String/Numeric/Enum/Boolean and operations
 - Apply/Clear callbacks that reload the data
 
+## Column-level search
+
+Enable `Searchable` on a column (it is enabled by default) to show a search control in its header. Search behavior follows the column's `FilterType`:
+
+- `String`, `Numeric`, `DateTime`, and `EnumString`: text input.
+- `Boolean`: selector with «همه»، «بلی» and «خیر» options. The request sends an empty value, `true`, or `false`.
+- `Enum`: selector populated from `EnumType`. Labels use `DisplayAttribute.Name` when available; the search request sends the enum member name, not its translated label.
+
+The selected search value is sent through `GridRequest.ColumnSearches`. Apply/Clear reloads the grid, and the active search is persisted with the other grid settings when `SettingsStorageKey` is configured. The consuming server query is responsible for interpreting each column's search value. The demo repository matches enum member names and their `DisplayAttribute` labels.
+
+```csharp
+new GridColumn<Product>
+{
+    ColumnName = "Active",
+    Title = "فعال",
+    FilterType = FilterType.Boolean,
+    Searchable = true
+};
+
+new GridColumn<Product>
+{
+    ColumnName = "Status",
+    Title = "وضعیت",
+    FilterType = FilterType.Enum,
+    EnumType = typeof(ProductStatus),
+    Searchable = true
+};
+```
+
 ## Grid features
 - Server-side loading through `Func<GridRequest, Task<GridResult<TItem>>>`
 - Search on Enter with a one-click clear action
@@ -199,5 +228,6 @@ The grid passes `GridRequest` containing:
 - `PaginationRequestModel(Page, PageSize, SearchTerm)`
 - `SortQuery(SortOrder, SortColumn)` with ascending `Acs`
 - `List<FilterData>` containing `ColumnName`, `Type`, `Operation`, `Value`, `Value2`, `IsActive`
+- `Dictionary<string, string> ColumnSearches` mapping each column name to its search term (empty values remove that column's search)
 
 A `dotnet build` has not been run for this revision.
