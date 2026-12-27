@@ -73,7 +73,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                 return;
 
             var allowedColumns = Columns
-                .Where(c => c.Hideable && c.Visible)
+                .Where(c => c.Hideable)
                 .Select(c => c.ColumnName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
