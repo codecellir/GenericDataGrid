@@ -96,10 +96,11 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         {
             var column = _orderedColumns.FirstOrDefault(c =>
                 c.ColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase));
-            if (column is null || !column.Resizable) continue;
+            if (column is null) continue;
 
-            var min = Math.Max(40, column.MinWidth);
-            var max = column.MaxWidth is > 0 ? column.MaxWidth.Value : int.MaxValue;
+            // Auto-fit is independent from manual resize capability.
+            var min = column.Resizable ? Math.Max(40, column.MinWidth) : 40;
+            var max = column.Resizable && column.MaxWidth is > 0 ? column.MaxWidth.Value : int.MaxValue;
             _columnWidths[columnName] = Math.Clamp(width, min, max);
         }
 
