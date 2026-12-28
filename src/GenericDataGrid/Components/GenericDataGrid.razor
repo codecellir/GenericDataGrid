@@ -275,8 +275,9 @@
         border-radius: 2px;
         background: transparent;
     }
-    .gdg-root .mud-table-head th:hover .gdg-resize-handle::after,
-    .gdg-root .gdg-resize-handle:active::after { background: var(--mud-palette-primary); }
+    .gdg-root .gdg-resize-handle:hover::after,
+    .gdg-root .gdg-resize-handle:active::after,
+    .gdg-root .gdg-resize-handle:focus-visible::after { background: var(--mud-palette-primary); }
     .gdg-root .gdg-row-actions-header,
     .gdg-root .gdg-row-actions-cell { white-space: nowrap; }
     body.gdg-column-resizing,
