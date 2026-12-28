@@ -44,6 +44,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private List<GridColumn<TItem>> _orderedColumns = [];
     private bool _loading;
     private bool _exporting;
+    private bool _isFullscreen;
+    private DateTimeOffset? _lastRefreshedAt;
     private int _totalCount;
     private int _totalPages = 1;
     private string? _error;
@@ -125,6 +127,51 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     {
         if (!Options.EnableAutoFit || _dragModule is null) return;
         await _dragModule.InvokeVoidAsync("autoFitColumns", _gridRoot, _dotNetReference);
+    }
+
+    private async Task ToggleFullscreenAsync()
+    {
+        if (!Options.EnableFullscreen || _dragModule is null) return;
+        await _dragModule.InvokeVoidAsync("toggleFullscreen", _gridRoot, _dotNetReference);
+    }
+
+    [JSInvokable]
+    public Task OnFullscreenChanged(bool isFullscreen)
+    {
+        _isFullscreen = isFullscreen;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task QuickFilterAsync(GridColumn<TItem> column, TItem item)
+    {
+        if (!Options.EnableQuickFilter || !column.UseFilter || column.ValueSelector is null)
+            return;
+
+        var rawValue = column.ValueSelector(item);
+        if (rawValue is null)
+            return;
+
+        var operation = column.FilterType is FilterType.String or FilterType.EnumString
+            ? FilterOperation.Contains
+            : FilterOperation.Equals;
+        var value = rawValue switch
+        {
+            DateTime dateTime => dateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+            DateTimeOffset dateTimeOffset => dateTimeOffset.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+            IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+            _ => rawValue.ToString()
+        };
+
+        _filters[column.ColumnName] = new FilterData
+        {
+            ColumnName = column.ColumnName,
+            Type = column.FilterType,
+            Operation = operation,
+            Value = value,
+            IsActive = true
+        };
+        _request.Pagination = _request.Pagination with { Page = 1 };
+        await ReloadAsync();
     }
 
     private async Task RefreshGridLayoutAsync()
@@ -442,6 +489,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                 ColumnSearches = new(_columnSearches, StringComparer.OrdinalIgnoreCase)
             };
             var result = await LoadDataSafelyAsync(_request);
+            _lastRefreshedAt = DateTimeOffset.Now;
             _items = result.Items.ToList();
             _totalCount = result.TotalCount;
             _totalPages = Math.Max(1, result.TotalPages);
@@ -776,6 +824,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             {
                 await _dragModule.InvokeVoidAsync("disableColumnDragDrop", _gridRoot);
                 await _dragModule.InvokeVoidAsync("disableColumnResizing", _gridRoot);
+                await _dragModule.InvokeVoidAsync("disableFullscreenListener", _gridRoot);
                 await _dragModule.DisposeAsync();
             }
             catch (JSDisconnectedException)
