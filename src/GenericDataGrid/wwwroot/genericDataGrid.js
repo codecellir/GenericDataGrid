@@ -43,6 +43,42 @@ export async function downloadStream(fileName, contentType, streamReference) {
 }
 
 
+const fullscreenHandlers = new WeakMap();
+
+export async function toggleFullscreen(root, dotNetReference) {
+    if (!root) return;
+    try {
+        if (document.fullscreenElement === root)
+            await document.exitFullscreen();
+        else if (!document.fullscreenElement)
+            await root.requestFullscreen();
+        else {
+            await document.exitFullscreen();
+            await root.requestFullscreen();
+        }
+    } catch (error) {
+        console.error("Unable to toggle grid fullscreen mode.", error);
+    }
+}
+
+export function enableFullscreenListener(root, dotNetReference) {
+    if (!root || fullscreenHandlers.has(root)) return;
+    const handler = () => {
+        if (!root.isConnected) return;
+        dotNetReference?.invokeMethodAsync("OnFullscreenChanged", document.fullscreenElement === root)
+            .catch(() => { /* The component may have been disposed. */ });
+    };
+    document.addEventListener("fullscreenchange", handler);
+    fullscreenHandlers.set(root, handler);
+}
+
+export function disableFullscreenListener(root) {
+    const handler = root && fullscreenHandlers.get(root);
+    if (!handler) return;
+    document.removeEventListener("fullscreenchange", handler);
+    fullscreenHandlers.delete(root);
+}
+
 const columnDragHandlers = new WeakMap();
 
 export function enableColumnDragDrop(root) {
