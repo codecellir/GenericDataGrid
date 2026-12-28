@@ -24,11 +24,17 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter] public RenderFragment<TItem>? RowActions { get; set; }
     [Parameter] public EventCallback<HashSet<TItem>> SelectedItemsChanged { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
+    [Parameter] public bool Outlined { get; set; } = true;
     [Parameter] public bool Dense { get; set; } = true;
+    [Parameter] public bool Hover { get; set; } = true;
+    [Parameter] public bool Bordered { get; set; } = true;
+    [Parameter] public bool Striped { get; set; } = true;
+    [Parameter] public bool FixedHeader { get; set; } = true;
     [Parameter] public bool Compact { get; set; }
     [Parameter] public bool Virtualize { get; set; }
     [Parameter] public float ItemSize { get; set; }
     [Parameter] public int OverscanCount { get; set; } = 3;
+    [Parameter] public string? ContainerClass { get; set; }
     [Parameter] public string? Height { get; set; }
     [Parameter] public int InitialPageSize { get; set; } = 10;
     [Parameter] public int[] PageSizes { get; set; } = [10, 20, 50, 100];
