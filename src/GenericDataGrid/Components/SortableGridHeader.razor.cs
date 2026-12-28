@@ -11,7 +11,83 @@ namespace GenericDataGrid.Components;
 public partial class SortableGridHeader
 {
     private const string DateFilterFormat = "yyyy-MM-dd";
-    private static readonly CultureInfo PersianCulture = CultureInfo.GetCultureInfo("fa-IR");
+    private static readonly CultureInfo PersianCulture = GetPersianCulture();
+
+    public static CultureInfo GetPersianCulture()
+    {
+        var culture = new CultureInfo("fa-IR");
+        var formatInfo = culture.DateTimeFormat;
+
+        formatInfo.AbbreviatedDayNames =
+        [
+            "ی",
+            "د",
+            "س",
+            "چ",
+            "پ",
+            "ج",
+            "ش"
+        ];
+
+        formatInfo.DayNames =
+        [
+            "یکشنبه",
+            "دوشنبه",
+            "سه شنبه",
+            "چهار شنبه",
+            "پنجشنبه",
+            "جمعه",
+            "شنبه"
+        ];
+
+        var monthNames = new[]
+        {
+            "فروردین",
+            "اردیبهشت",
+            "خرداد",
+            "تیر",
+            "مرداد",
+            "شهریور",
+            "مهر",
+            "آبان",
+            "آذر",
+            "دی",
+            "بهمن",
+            "اسفند",
+            ""
+        };
+
+        formatInfo.AbbreviatedMonthNames =
+            formatInfo.MonthNames =
+            formatInfo.MonthGenitiveNames =
+            formatInfo.AbbreviatedMonthGenitiveNames = monthNames;
+
+        formatInfo.AMDesignator = "ق.ظ";
+        formatInfo.PMDesignator = "ب.ظ";
+        formatInfo.ShortDatePattern = "yyyy/MM/dd";
+        formatInfo.LongDatePattern = "dddd, dd MMMM, yyyy";
+        formatInfo.FirstDayOfWeek = DayOfWeek.Saturday;
+
+        Calendar calendar = new PersianCalendar();
+
+        var cultureField = culture.GetType().GetField(
+            "calendar",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+
+        cultureField?.SetValue(culture, calendar);
+
+        var calendarField = formatInfo.GetType().GetField(
+            "calendar",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+
+        calendarField?.SetValue(formatInfo, calendar);
+
+        culture.NumberFormat.NumberDecimalSeparator = ".";
+        culture.NumberFormat.DigitSubstitution = DigitShapes.NativeNational;
+        culture.NumberFormat.NumberNegativePattern = 0;
+
+        return culture;
+    }
     [Parameter] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public string ColumnName { get; set; } = "";
     [Parameter] public bool Sortable { get; set; } = true;
