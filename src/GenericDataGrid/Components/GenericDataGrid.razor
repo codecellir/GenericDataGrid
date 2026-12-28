@@ -1,6 +1,6 @@
 @typeparam TItem
 
-<MudPaper Outlined="true" Elevation="0" Class="gdg-root"
+<MudPaper @ref="_gridRoot" Outlined="true" Elevation="0" Class="gdg-root"
           Style="@($"--gdg-selected-row-color: {EffectiveSelectedRowColor};")">
     <MudTable T="TItem" Items="@_items" Dense="@(Dense || Compact)" Class="@(Compact ? "gdg-compact" : null)" Hover="true" Bordered="true" Striped="true"
               Loading="@_loading" FixedHeader="true" Height="@Height" Breakpoint="Breakpoint.None"
@@ -70,7 +70,9 @@
             <MudTh>#</MudTh>
             @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
             {
-                <MudTh Style="@($"width:{column.Width}")">
+                <MudTh Style="@($"width:{column.Width}")" Class="@GetHeaderClass(column)" draggable="@(column.Reorderable ? "true" : "false")" data-column-name="@column.ColumnName"
+                       @ondragstart="() => StartHeaderDrag(column)" @ondragover:preventDefault @ondragenter="() => SetHeaderDragOver(column)"
+                       @ondragleave="() => ClearHeaderDragOver(column)" @ondrop="() => DropHeaderColumnAsync(column)" @ondragend="EndHeaderDrag">
                     <SortableGridHeader Title="@column.Title" ColumnName="@column.ColumnName"
                                         Sortable="@column.Sortable" UseFilter="@column.UseFilter"
                                         FilterType="@column.FilterType" EnumType="@column.EnumType"
@@ -173,6 +175,11 @@
     .gdg-clear-search {
         flex-shrink: 0;
     }
+
+    .gdg-root .mud-table-head th[draggable="true"] { cursor: grab; }
+    .gdg-root .mud-table-head th[draggable="true"]:active { cursor: grabbing; }
+    .gdg-root .mud-table-head th.gdg-header-dragging { opacity: .45; }
+    .gdg-root .mud-table-head th.gdg-header-drag-over { box-shadow: inset 0 -3px 0 var(--mud-palette-primary); background: var(--mud-palette-action-default-hover); }
 
     .gdg-root .mud-table-body tr.gdg-selected-row > td.mud-table-cell {
         background-color: var(--gdg-selected-row-color) !important;
