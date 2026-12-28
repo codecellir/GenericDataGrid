@@ -156,12 +156,6 @@ export async function autoFitColumns(root, dotNetReference) {
         .filter(header => header.querySelector(".gdg-resize-handle"));
     if (!headers.length) return;
 
-    // Measure a clean copy of the table. The live cells may already have
-    // explicit widths from a previous resize/auto-fit, so measuring them
-    // directly makes every subsequent auto-fit wider than the previous one.
-    const sourceTable = headers[0].closest("table");
-    if (!sourceTable) return;
-
     const measurementHost = document.createElement("div");
     measurementHost.style.cssText = [
         "position:fixed",
@@ -173,24 +167,24 @@ export async function autoFitColumns(root, dotNetReference) {
         "height:auto",
         "overflow:visible"
     ].join(";");
-
-    const measurementTable = sourceTable.cloneNode(true);
-    measurementTable.style.width = "max-content";
-    measurementTable.style.minWidth = "0";
-    measurementTable.style.maxWidth = "none";
-    measurementTable.style.tableLayout = "auto";
-
-    // Remove widths previously applied by resizing or auto-fit, including
-    // widths on col elements, so intrinsic content determines the result.
-    measurementTable.querySelectorAll("th, td, col").forEach(element => {
-        element.style.removeProperty("width");
-        element.style.removeProperty("min-width");
-        element.style.removeProperty("max-width");
-        element.removeAttribute("width");
-    });
-
-    measurementHost.appendChild(measurementTable);
     document.body.appendChild(measurementHost);
+
+    const measureIntrinsicWidth = cell => {
+        const clone = cell.cloneNode(true);
+        clone.querySelectorAll(".gdg-resize-handle").forEach(handle => handle.remove());
+        clone.style.setProperty("display", "inline-block", "important");
+        clone.style.setProperty("position", "static", "important");
+        clone.style.setProperty("box-sizing", "border-box", "important");
+        clone.style.setProperty("width", "max-content", "important");
+        clone.style.setProperty("min-width", "0", "important");
+        clone.style.setProperty("max-width", "none", "important");
+        clone.style.setProperty("white-space", "nowrap", "important");
+        clone.style.setProperty("overflow", "visible", "important");
+        measurementHost.appendChild(clone);
+        const width = Math.max(clone.getBoundingClientRect().width, clone.scrollWidth);
+        clone.remove();
+        return width;
+    };
 
     const widths = {};
     try {
@@ -201,14 +195,16 @@ export async function autoFitColumns(root, dotNetReference) {
             const handle = header.querySelector(".gdg-resize-handle");
             const min = Math.max(40, Number(handle?.dataset.minWidth || 60));
             const max = Math.max(min, Number(handle?.dataset.maxWidth || 2147483647));
-            const measuredCells = [...measurementTable.querySelectorAll("[data-column-name]")]
-                .filter(cell => cell.dataset.columnName === name);
+            const cells = getColumnCells(root, name);
             const contentWidth = Math.max(
                 0,
-                ...measuredCells.map(cell => cell.getBoundingClientRect().width)
+                measureIntrinsicWidth(header),
+                ...cells.filter(cell => cell !== header).map(measureIntrinsicWidth)
             );
 
-            widths[name] = Math.round(Math.min(max, Math.max(min, contentWidth + 28)));
+            // Keep only a small allowance for the resize grip; cell padding
+            // is already included in the measured border-box width.
+            widths[name] = Math.round(Math.min(max, Math.max(min, contentWidth + 8)));
         }
     } finally {
         measurementHost.remove();
