@@ -160,8 +160,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             : FilterOperation.Equals;
         var value = rawValue switch
         {
-            DateTime dateTime => dateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
-            DateTimeOffset dateTimeOffset => dateTimeOffset.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+            DateTime dateTime => dateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            DateTimeOffset dateTimeOffset => dateTimeOffset.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
             _ => rawValue.ToString()
         };
