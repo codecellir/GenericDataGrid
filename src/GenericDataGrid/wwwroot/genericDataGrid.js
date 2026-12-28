@@ -179,8 +179,19 @@ export async function autoFitColumns(root, dotNetReference) {
     refreshGridLayout(root);
 }
 
+const layoutObservers = new WeakMap();
+
 export function refreshGridLayout(root) {
     if (!root) return;
+
+    if (!layoutObservers.has(root) && typeof ResizeObserver !== "undefined") {
+        const observer = new ResizeObserver(() => refreshGridLayout(root));
+        const container = root.querySelector(".mud-table-container");
+        if (container) observer.observe(container);
+        const table = root.querySelector(".mud-table-container table");
+        if (table) observer.observe(table);
+        layoutObservers.set(root, observer);
+    }
 
     requestAnimationFrame(() => {
         const headers = [...root.querySelectorAll("thead th")];
