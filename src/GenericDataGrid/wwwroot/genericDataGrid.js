@@ -140,11 +140,6 @@ export function enableColumnResizing(root, dotNetReference) {
 }
 
 export function disableColumnResizing(root) {
-    const observer = root && layoutObservers.get(root);
-    if (observer) {
-        observer.disconnect();
-        layoutObservers.delete(root);
-    }
     const handlers = root && resizeHandlers.get(root);
     if (!handlers) return;
     root.removeEventListener("pointerdown", handlers.onPointerDown);
