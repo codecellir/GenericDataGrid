@@ -144,10 +144,14 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task QuickFilterAsync(GridColumn<TItem> column, TItem item)
     {
-        if (!Options.EnableQuickFilter || !column.UseFilter || column.ValueSelector is null)
+        if (!Options.EnableQuickFilter || !column.UseFilter)
             return;
 
-        var rawValue = column.ValueSelector(item);
+        var valueSelector = column.FilterValueSelector ?? column.ValueSelector;
+        if (valueSelector is null)
+            return;
+
+        var rawValue = valueSelector(item);
         if (rawValue is null)
             return;
 
