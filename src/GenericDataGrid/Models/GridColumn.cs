@@ -24,5 +24,7 @@ public sealed class GridColumn<TItem>
     /// <summary>Maximum width used while resizing; null means unlimited.</summary>
     public int? MaxWidth { get; set; }
     public Func<TItem, object?>? ValueSelector { get; set; }
+    /// <summary>Optional raw value used by quick filters when the displayed value is formatted or translated.</summary>
+    public Func<TItem, object?>? FilterValueSelector { get; set; }
     public RenderFragment<TItem>? Template { get; set; }
 }
