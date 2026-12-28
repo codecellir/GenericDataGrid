@@ -27,20 +27,11 @@
                 }
                 @if (!string.IsNullOrWhiteSpace(EffectiveSortDescription))
                 {
-                    <MudTooltip Text="مرتب‌سازی فعال">
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
-                                 Color="Color.Info" Icon="@Icons.Material.Filled.Sort">
-                            @EffectiveSortDescription
-                        </MudChip>
-                    </MudTooltip>
-                    <MudTooltip Text="حذف مرتب‌سازی و بازگشت به ترتیب پیش‌فرض">
-                        <MudIconButton Icon="@Icons.Material.Filled.SortOff"
-                                       Color="Color.Default"
-                                       Size="Size.Small"
-                                       Disabled="@_loading"
-                                       OnClick="ClearSortAsync"
-                                       aria-label="حذف مرتب‌سازی" />
-                    </MudTooltip>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="Color.Info" Icon="@Icons.Material.Filled.Sort"
+                             OnClose="ClearSortAsync" Closeable="true" Disabled="@_loading">
+                        @EffectiveSortDescription
+                    </MudChip>
                 }
                 @if (Options.EnableExcelExport)
                 {
