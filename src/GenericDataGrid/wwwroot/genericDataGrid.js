@@ -184,64 +184,7 @@ export async function autoFitColumns(root, dotNetReference) {
     refreshGridLayout(root);
 }
 
-const layoutObservers = new WeakMap();
-
 export function refreshGridLayout(root) {
-    if (!root) return;
-
-    if (!layoutObservers.has(root) && typeof ResizeObserver !== "undefined") {
-        const observer = new ResizeObserver(() => refreshGridLayout(root));
-        const container = root.querySelector(".mud-table-container");
-        if (container) observer.observe(container);
-        const table = root.querySelector(".mud-table-container table");
-        if (table) observer.observe(table);
-        layoutObservers.set(root, observer);
-    }
-
-    requestAnimationFrame(() => {
-        const headers = [...root.querySelectorAll("thead th")];
-        const startColumns = headers.filter(header => header.classList.contains("gdg-sticky-start"));
-        const endColumns = headers.filter(header => header.classList.contains("gdg-sticky-end"));
-        root.querySelectorAll(".gdg-index-sticky").forEach(element => {
-            element.classList.remove("gdg-index-sticky");
-            element.style.removeProperty("--gdg-sticky-offset");
-        });
-        const indexHeaderIndex = headers.findIndex(header => header.classList.contains("gdg-index-header"));
-        let indexWidth = 0;
-        if (startColumns.length > 0 && indexHeaderIndex >= 0) {
-            headers.slice(0, indexHeaderIndex + 1).forEach((header, index) => {
-                header.classList.add("gdg-index-sticky");
-                header.style.setProperty("--gdg-sticky-offset", indexWidth + "px");
-                const width = header.getBoundingClientRect().width;
-                root.querySelectorAll("tbody tr").forEach(row => {
-                    const cell = row.children[index];
-                    if (cell) {
-                        cell.classList.add("gdg-index-sticky");
-                        cell.style.setProperty("--gdg-sticky-offset", indexWidth + "px");
-                    }
-                });
-                indexWidth += width;
-            });
-        }
-        const actionWidth = headers.at(-1)?.classList.contains("gdg-row-actions-header")
-            ? headers.at(-1).getBoundingClientRect().width : 0;
-
-        let startOffset = indexWidth;
-        for (const header of startColumns) {
-            setStickyOffset(root, header.dataset.columnName, "start", startOffset);
-            startOffset += header.getBoundingClientRect().width;
-        }
-
-        let endOffset = actionWidth;
-        for (const header of [...endColumns].reverse()) {
-            setStickyOffset(root, header.dataset.columnName, "end", endOffset);
-            endOffset += header.getBoundingClientRect().width;
-        }
-    });
+    // Intentionally left empty: keep MudTable's native fixed-header and scroll layout intact.
 }
 
-function setStickyOffset(root, columnName, edge, offset) {
-    if (!columnName) return;
-    for (const element of getColumnCells(root, columnName))
-        element.style.setProperty("--gdg-sticky-offset", offset + "px");
-}
