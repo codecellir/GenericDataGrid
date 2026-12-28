@@ -280,26 +280,15 @@ The grid passes `GridRequest` containing:
 
 A `dotnet build` has not been run for this revision.
 
-## Sticky columns, resizing and row actions
+## Column resizing, auto fit and row actions
 
-Use `StickyPosition.Start` or `StickyPosition.End` to pin a column to the logical start or end of the table. Logical positions work in both RTL and LTR layouts. Sticky offsets are recalculated after column visibility/order changes and column resizing.
-
-Set `Resizable = false` to disable resizing for a column. `MinWidth` and optional `MaxWidth` constrain the resize range; `Width` supplies the initial CSS width. The Auto Fit action is enabled by default and can be disabled with `GridOptions.EnableAutoFit = false`.
+Column resizing supports `MinWidth` and optional `MaxWidth`; `Width` supplies the initial CSS width. Auto Fit is available from the grid toolbar and can be disabled with `GridOptions.EnableAutoFit = false`.
 
 ```csharp
 new GridColumn<Product>
 {
-    ColumnName = "Id",
-    Title = "شناسه",
-    Sticky = StickyPosition.Start,
-    Resizable = false
-};
-
-new GridColumn<Product>
-{
     ColumnName = "Status",
     Title = "وضعیت",
-    Sticky = StickyPosition.End,
     Width = "160px",
     MinWidth = 120,
     MaxWidth = 280
