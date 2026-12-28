@@ -9,6 +9,19 @@ Each column header contains:
 - Filter type selector logic for String/Numeric/Enum/Boolean and operations
 - Apply/Clear callbacks that reload the data
 
+For example, a formatted price column can keep its display formatting while filtering on the numeric value:
+
+```csharp
+new GridColumn<Product>
+{
+    ColumnName = "Price",
+    Title = "قیمت",
+    FilterType = FilterType.Numeric,
+    ValueSelector = product => $"{product.Price:N0} IRR",
+    FilterValueSelector = product => product.Price
+};
+```
+
 ## Column-level search
 
 Enable `Searchable` on a column (it is enabled by default) to show a search control in its header. Search behavior follows the column's `FilterType`:
@@ -55,7 +68,7 @@ new GridColumn<Product>
 
 These toolbar and cell actions are enabled by default and can be disabled independently through `GridOptions`:
 
-- **Quick Filter:** shows a subtle filter action beside filterable cell values. String and EnumString values use `Contains`; other filter types use `Equals`. The value comes from the column's `ValueSelector`, so provide a value compatible with the server-side filter implementation. Applying a quick filter replaces the active filter for that column and returns to page 1.
+- **Quick Filter:** shows a subtle filter action beside filterable cell values. String and EnumString values use `Contains`; other filter types use `Equals`. The value comes from `FilterValueSelector` when provided, otherwise from `ValueSelector`. Use `FilterValueSelector` for formatted numeric values or translated enum labels so the server receives the underlying raw value. Applying a quick filter replaces the active filter for that column and returns to page 1.
 - **Fullscreen:** expands the grid host to the browser fullscreen area. The toolbar icon reflects the current state, including when the user exits with Escape.
 - **Refresh Indicator:** displays the local time of the last successful data load. Failed requests do not update the timestamp. The existing pagination refresh action remains available.
 
