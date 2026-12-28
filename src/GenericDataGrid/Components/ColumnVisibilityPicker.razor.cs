@@ -12,8 +12,17 @@ public partial class ColumnVisibilityPicker<TItem>
     [Parameter] public EventCallback<List<string>> ColumnOrderChanged { get; set; }
 
     private bool _isOpen;
+    private string _columnSearch = string.Empty;
 
     private IEnumerable<GridColumn<TItem>> HideableColumns => Columns.Where(c => c.Hideable);
+
+    private IEnumerable<GridColumn<TItem>> FilteredColumns =>
+        string.IsNullOrWhiteSpace(_columnSearch)
+            ? Columns
+            : Columns.Where(c => c.Title.Contains(_columnSearch.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                                 || c.ColumnName.Contains(_columnSearch.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private void ColumnSearchChanged(string? value) => _columnSearch = value ?? string.Empty;
 
     private void TogglePicker() => _isOpen = !_isOpen;
 

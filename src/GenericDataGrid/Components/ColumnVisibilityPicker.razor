@@ -50,13 +50,30 @@
                     </MudButton>
                 </MudStack>
 
+                <MudTextField T="string"
+                              Value="_columnSearch"
+                              ValueChanged="ColumnSearchChanged"
+                              Placeholder="جستجوی ستون..."
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              Clearable="true"
+                              Immediate="true"
+                              Margin="Margin.Dense"
+                              Variant="Variant.Outlined"
+                              Class="column-picker-search" />
+
                 <MudDivider />
 
                 <MudStack Spacing="0" Class="column-picker-list">
-                    @for (var i = 0; i < Columns.Count; i++)
+                    @if (!FilteredColumns.Any())
                     {
-                        var index = i;
-                        var column = Columns[index];
+                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="column-picker-empty">
+                            ستونی با این عنوان پیدا نشد.
+                        </MudText>
+                    }
+                    @foreach (var column in FilteredColumns)
+                    {
+                        var index = Columns.IndexOf(column);
                         <MudStack @key="column.ColumnName"
                                   Row="true"
                                   AlignItems="AlignItems.Center"
@@ -104,7 +121,7 @@
                     }
                 </MudStack>
                 <MudText Typo="Typo.caption" Color="Color.Default" Class="column-picker-hint">
-                    برای تغییر ترتیب، از فلش‌های کنار هر ستون استفاده کنید.
+                    برای تغییر ترتیب ستون‌ها از فلش‌ها استفاده کنید. تنظیمات پس از تغییر ذخیره می‌شوند.
                 </MudText>
             </MudStack>
         </MudPaper>
@@ -151,11 +168,12 @@
         inset-inline-end: 0;
         z-index: 2;
         width: 286px;
-        max-height: min(420px, 70vh);
+        max-height: min(480px, 75vh);
         overflow: hidden;
         border: 1px solid var(--mud-palette-divider);
-        border-radius: 12px;
+        border-radius: 14px;
         box-shadow: var(--mud-elevation-12);
+        background: var(--mud-palette-surface);
     }
 
     .column-picker-heading {
@@ -167,6 +185,18 @@
         padding-inline: 2px;
     }
 
+    .column-picker-search {
+        margin-top: 2px;
+    }
+
+    .column-picker-search .mud-input-control {
+        margin-top: 0;
+    }
+
+    .column-picker-search .mud-input-slot {
+        font-size: 0.85rem;
+    }
+
     .column-picker-select-all {
         min-height: 28px;
         padding-inline: 8px;
@@ -175,16 +205,17 @@
     }
 
     .column-picker-list {
-        max-height: 280px;
+        max-height: 310px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         margin-inline: -4px;
-        padding-inline: 4px;
+        padding: 4px;
     }
 
     .column-picker-item {
-        min-height: 38px;
+        min-height: 40px;
         padding-inline: 8px;
-        border-radius: 7px;
+        border-radius: 8px;
         transition: background-color 120ms ease;
     }
 
@@ -212,9 +243,22 @@
         height: 28px;
     }
 
+    .column-picker-empty {
+        padding: 18px 10px;
+        text-align: center;
+        opacity: .8;
+    }
+
     .column-picker-hint {
         display: block;
-        padding: 4px 2px 0;
+        padding: 8px 2px 0;
         border-top: 1px solid var(--mud-palette-divider);
+        line-height: 1.6;
+    }
+
+    @@media (max-width: 600px) {
+        .column-picker-panel {
+            width: min(320px, calc(100vw - 24px));
+        }
     }
 </style>
