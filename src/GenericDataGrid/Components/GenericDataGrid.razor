@@ -33,6 +33,14 @@
                             @EffectiveSortDescription
                         </MudChip>
                     </MudTooltip>
+                    <MudTooltip Text="حذف مرتب‌سازی و بازگشت به ترتیب پیش‌فرض">
+                        <MudIconButton Icon="@Icons.Material.Filled.SortOff"
+                                       Color="Color.Default"
+                                       Size="Size.Small"
+                                       Disabled="@_loading"
+                                       OnClick="ClearSortAsync"
+                                       aria-label="حذف مرتب‌سازی" />
+                    </MudTooltip>
                 }
                 @if (Options.EnableExcelExport)
                 {

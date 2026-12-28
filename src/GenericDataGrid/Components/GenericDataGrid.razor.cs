@@ -351,6 +351,14 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         await ReloadAsync();
     }
 
+    private async Task ClearSortAsync()
+    {
+        _sortOrder = string.Empty;
+        _sortColumn = string.Empty;
+        _request.Pagination = _request.Pagination with { Page = 1 };
+        await ReloadAsync();
+    }
+
     private async Task FilterChanged(FilterData filter)
     {
         if (filter.IsActive) _filters[filter.ColumnName] = filter;
