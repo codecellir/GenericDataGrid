@@ -76,7 +76,7 @@
             </MudStack>
         </ToolBarContent>
         <HeaderContent>
-            <MudTh Class="gdg-index-header">#</MudTh>
+            <MudTh Class="gdg-index-header" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">#</MudTh>
             @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
             {
                 <MudTh Style="@GetColumnStyle(column)" Class="@GetHeaderClass(column)" draggable="@(column.Reorderable ? "true" : "false")" data-column-name="@column.ColumnName"
@@ -102,7 +102,7 @@
             }
         </HeaderContent>
         <RowTemplate>
-            <MudTd Class="gdg-index-cell">@(_request.Pagination.Page * _request.Pagination.PageSize - _request.Pagination.PageSize + _items.IndexOf(context) + 1)</MudTd>
+            <MudTd Class="gdg-index-cell" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">@(_request.Pagination.Page * _request.Pagination.PageSize - _request.Pagination.PageSize + _items.IndexOf(context) + 1)</MudTd>
             @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
             {
                 <MudTd DataLabel="@column.Title" Style="@GetColumnStyle(column)" Class="@GetColumnClass(column)" data-column-name="@column.ColumnName">
@@ -223,6 +223,15 @@
 
     .gdg-root .gdg-skeleton-number {
         width: 52px;
+    }
+
+    .gdg-root .gdg-index-header,
+    .gdg-root .gdg-index-cell {
+        width: 52px;
+        min-width: 40px;
+        max-width: 72px;
+        white-space: nowrap;
+        text-align: center;
     }
 
     .gdg-root .gdg-skeleton-row .mud-skeleton {

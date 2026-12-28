@@ -15,6 +15,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 {
     private const string JavaScriptModulePath = "./_content/GenericDataGrid/genericDataGrid.js";
     private const string ExcelContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private const string IndexColumnName = "__gdg_index";
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Parameter, EditorRequired] public IReadOnlyList<GridColumn<TItem>> Columns { get; set; } = [];
@@ -72,6 +73,11 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         return string.IsNullOrWhiteSpace(width) ? "" : "width:" + width + ";min-width:" + width;
     }
 
+    private string GetIndexColumnStyle() =>
+        _columnWidths.TryGetValue(IndexColumnName, out var width)
+            ? $"width:{width}px;min-width:{width}px"
+            : "width:52px;min-width:52px";
+
     private string GetColumnClass(GridColumn<TItem> column)
     {
         var classes = new List<string>();
@@ -95,6 +101,12 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     {
         foreach (var (columnName, width) in widths)
         {
+            if (columnName.Equals(IndexColumnName, StringComparison.OrdinalIgnoreCase))
+            {
+                _columnWidths[IndexColumnName] = Math.Clamp(width, 40, 72);
+                continue;
+            }
+
             var column = _orderedColumns.FirstOrDefault(c =>
                 c.ColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase));
             if (column is null) continue;
@@ -246,6 +258,12 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                         {
                             foreach (var (columnName, width) in settings.ColumnWidths)
                             {
+                                if (columnName.Equals(IndexColumnName, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    if (width > 0) _columnWidths[IndexColumnName] = Math.Clamp(width, 40, 72);
+                                    continue;
+                                }
+
                                 var column = _orderedColumns.FirstOrDefault(c =>
                                     c.ColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase));
                                 if (column is null || width <= 0) continue;
