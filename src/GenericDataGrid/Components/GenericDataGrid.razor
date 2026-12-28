@@ -1,6 +1,6 @@
 @typeparam TItem
 
-<div @ref="_gridRoot">
+<div @ref="_gridRoot" class="gdg-grid-host">
 <MudPaper Outlined="true" Elevation="0" Class="gdg-root"
           Style="@($"--gdg-selected-row-color: {EffectiveSelectedRowColor};")">
     <MudTable T="TItem" Items="@_items" Dense="@(Dense || Compact)" Class="@(Compact ? "gdg-compact" : null)" Hover="true" Bordered="true" Striped="true"
@@ -33,6 +33,23 @@
                              OnClose="ClearSortAsync" Closeable="true" Disabled="@_loading">
                         @EffectiveSortDescription
                     </MudChip>
+                }
+                @if (Options.EnableRefreshIndicator && _lastRefreshedAt.HasValue)
+                {
+                    <MudTooltip Text="آخرین دریافت موفق داده‌ها">
+                        <MudText Typo="Typo.caption" Class="gdg-refresh-indicator">
+                            <MudIcon Icon="@Icons.Material.Filled.Schedule" Size="Size.Small" />
+                            @_lastRefreshedAt.Value.ToLocalTime().ToString("HH:mm:ss")
+                        </MudText>
+                    </MudTooltip>
+                }
+                @if (Options.EnableFullscreen)
+                {
+                    <MudTooltip Text="@(_isFullscreen ? "خروج از تمام‌صفحه" : "نمایش تمام‌صفحه")">
+                        <MudIconButton Icon="@(_isFullscreen ? Icons.Material.Filled.FullscreenExit : Icons.Material.Filled.Fullscreen)"
+                                       Color="Color.Default" Size="Size.Small" Disabled="@_loading"
+                                       OnClick="ToggleFullscreenAsync" Class="gdg-toolbar-button" />
+                    </MudTooltip>
                 }
                 @if (Options.EnableAutoFit)
                 {
@@ -106,14 +123,29 @@
             @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
             {
                 <MudTd DataLabel="@column.Title" Style="@GetColumnStyle(column)" Class="@GetColumnClass(column)" data-column-name="@column.ColumnName">
-                    @if (column.Template is not null)
-                    {
-                        @column.Template(context)
-                    }
-                    else
-                    {
-                        @column.ValueSelector?.Invoke(context)
-                    }
+                    <div class="gdg-cell-content">
+                        <div class="gdg-cell-value">
+                            @if (column.Template is not null)
+                            {
+                                @column.Template(context)
+                            }
+                            else
+                            {
+                                @column.ValueSelector?.Invoke(context)
+                            }
+                        </div>
+                        @if (Options.EnableQuickFilter && column.UseFilter && column.ValueSelector is not null)
+                        {
+                            <MudTooltip Text="فیلتر سریع بر اساس این مقدار">
+                                <MudIconButton Icon="@Icons.Material.Filled.FilterAlt"
+                                               Size="Size.Small" Color="Color.Default"
+                                               Class="gdg-quick-filter-button"
+                                               Disabled="@_loading"
+                                               OnClick="@(() => QuickFilterAsync(column, context))"
+                                               @onclick:stopPropagation="true" />
+                            </MudTooltip>
+                        }
+                    </div>
                 </MudTd>
             }
             @if (RowActions is not null)
@@ -167,6 +199,8 @@
 </div>
 
 <style>
+    .gdg-grid-host { min-width: 0; }
+
     .gdg-root .mud-table-toolbar {
         position: relative;
         z-index: 1201;
@@ -186,6 +220,48 @@
         border-radius: 8px;
         font-weight: 500;
         letter-spacing: 0;
+    }
+
+    .gdg-refresh-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+        color: var(--mud-palette-text-secondary);
+        padding-inline: 4px;
+    }
+
+    .gdg-cell-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .gdg-cell-value { min-width: 0; overflow-wrap: anywhere; }
+    .gdg-quick-filter-button {
+        flex: 0 0 auto;
+        opacity: .18;
+        transition: opacity .15s ease;
+        width: 26px;
+        height: 26px;
+    }
+    .gdg-root .mud-table-row:hover .gdg-quick-filter-button,
+    .gdg-quick-filter-button:focus-visible { opacity: 1; }
+
+    .gdg-grid-host:fullscreen {
+        box-sizing: border-box;
+        width: 100vw;
+        height: 100vh;
+        overflow: auto;
+        padding: 12px;
+        background: var(--mud-palette-background);
+    }
+    .gdg-grid-host:fullscreen .gdg-root { min-height: 100%; }
+    .gdg-grid-host:fullscreen .mud-table-container {
+        height: calc(100vh - 190px) !important;
+        max-height: calc(100vh - 190px) !important;
     }
 
     .gdg-search-container {
