@@ -55,6 +55,10 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private bool _visibilityInitialized;
     private GridRequest _request = new();
     private IJSObjectReference? _storageModule;
+    private IJSObjectReference? _dragModule;
+    private ElementReference _gridRoot;
+    private string? _draggedHeaderColumn;
+    private string? _dragOverHeaderColumn;
     private readonly SemaphoreSlim _loadDataLock = new(1, 1);
 
     private string? EffectiveSettingsStorageKey =>
@@ -120,6 +124,16 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
+
+        try
+        {
+            _dragModule = await JS.InvokeAsync<IJSObjectReference>("import", JavaScriptModulePath);
+            await _dragModule.InvokeVoidAsync("enableColumnDragDrop", _gridRoot);
+        }
+        catch (InvalidOperationException)
+        {
+            // JS interop may be unavailable during prerendering.
+        }
 
         await RestoreSettingsAsync();
         await ReloadAsync();
@@ -232,6 +246,57 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         ApplyColumnOrder(order);
         await PersistSettingsAsync();
         await InvokeAsync(StateHasChanged);
+    }
+
+    private string GetHeaderClass(GridColumn<TItem> column)
+    {
+        var classes = new List<string>();
+        if (_draggedHeaderColumn == column.ColumnName) classes.Add("gdg-header-dragging");
+        if (_dragOverHeaderColumn == column.ColumnName) classes.Add("gdg-header-drag-over");
+        return string.Join(" ", classes);
+    }
+
+    private void StartHeaderDrag(GridColumn<TItem> column)
+    {
+        _draggedHeaderColumn = column.Reorderable ? column.ColumnName : null;
+    }
+
+    private void SetHeaderDragOver(GridColumn<TItem> column)
+    {
+        if (_draggedHeaderColumn is not null && column.Reorderable && _draggedHeaderColumn != column.ColumnName)
+            _dragOverHeaderColumn = column.ColumnName;
+    }
+
+    private void ClearHeaderDragOver(GridColumn<TItem> column)
+    {
+        if (_dragOverHeaderColumn == column.ColumnName) _dragOverHeaderColumn = null;
+    }
+
+    private async Task DropHeaderColumnAsync(GridColumn<TItem> target)
+    {
+        var sourceName = _draggedHeaderColumn;
+        EndHeaderDrag();
+        if (sourceName is null || !target.Reorderable ||
+            string.Equals(sourceName, target.ColumnName, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var movable = _orderedColumns.Where(c => c.Reorderable).Select(c => c.ColumnName).ToList();
+        var sourceIndex = movable.FindIndex(x => x.Equals(sourceName, StringComparison.OrdinalIgnoreCase));
+        var targetIndex = movable.FindIndex(x => x.Equals(target.ColumnName, StringComparison.OrdinalIgnoreCase));
+        if (sourceIndex < 0 || targetIndex < 0) return;
+
+        var moved = movable[sourceIndex];
+        movable.RemoveAt(sourceIndex);
+        movable.Insert(targetIndex, moved);
+        var position = 0;
+        var order = _orderedColumns.Select(c => c.Reorderable ? movable[position++] : c.ColumnName).ToList();
+        await ColumnOrderChanged(order);
+    }
+
+    private void EndHeaderDrag()
+    {
+        _draggedHeaderColumn = null;
+        _dragOverHeaderColumn = null;
     }
 
     private FilterData? GetFilter(string columnName) => _filters.TryGetValue(columnName, out var filter) ? filter : null;
@@ -601,16 +666,29 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_storageModule is null)
-            return;
-
-        try
+        if (_dragModule is not null)
         {
-            await _storageModule.DisposeAsync();
+            try
+            {
+                await _dragModule.InvokeVoidAsync("disableColumnDragDrop", _gridRoot);
+                await _dragModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The Blazor Server circuit may already be disconnected.
+            }
         }
-        catch (JSDisconnectedException)
+
+        if (_storageModule is not null)
         {
-            // The Blazor Server circuit may already be disconnected.
+            try
+            {
+                await _storageModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The Blazor Server circuit may already be disconnected.
+            }
         }
     }
 
