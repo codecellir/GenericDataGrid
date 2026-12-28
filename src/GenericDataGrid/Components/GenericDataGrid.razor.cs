@@ -75,9 +75,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private string GetColumnClass(GridColumn<TItem> column)
     {
         var classes = new List<string>();
-        if (column.Sticky != StickyPosition.None) classes.Add("gdg-sticky-column");
-        if (column.Sticky == StickyPosition.Start) classes.Add("gdg-sticky-start");
-        if (column.Sticky == StickyPosition.End) classes.Add("gdg-sticky-end");
         return string.Join(" ", classes);
     }
 
