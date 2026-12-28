@@ -152,8 +152,8 @@ export function disableColumnResizing(root) {
 export async function autoFitColumns(root, dotNetReference) {
     if (!root || !dotNetReference) return;
 
-    const headers = [...root.querySelectorAll("thead th[data-column-name]")]
-        .filter(header => header.querySelector(".gdg-resize-handle"));
+    // Auto-fit every data column; Resizable only controls manual drag resizing.
+    const headers = [...root.querySelectorAll("thead th[data-column-name]")];
     if (!headers.length) return;
 
     const measurementHost = document.createElement("div");
@@ -193,8 +193,8 @@ export async function autoFitColumns(root, dotNetReference) {
             if (!name) continue;
 
             const handle = header.querySelector(".gdg-resize-handle");
-            const min = Math.max(40, Number(handle?.dataset.minWidth || 60));
-            const max = Math.max(min, Number(handle?.dataset.maxWidth || 2147483647));
+            const min = handle ? Math.max(40, Number(handle.dataset.minWidth || 60)) : 40;
+            const max = handle ? Math.max(min, Number(handle.dataset.maxWidth || 2147483647)) : 2147483647;
             const cells = getColumnCells(root, name);
             const contentWidth = Math.max(
                 0,
