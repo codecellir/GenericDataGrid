@@ -69,6 +69,9 @@
                   $"&sortOrder={Uri.EscapeDataString(request.Sort.SortOrder)}" +
                   $"&filters={Uri.EscapeDataString(filterString)}" +
                   $"&columnSearches={Uri.EscapeDataString(columnSearchString)}";
+
+       // throw new Exception("Server Error");
+
         return await Http.GetFromJsonAsync<GridResult<Product>>(Navigation.ToAbsoluteUri(url)) ?? new GridResult<Product>();
     }
 

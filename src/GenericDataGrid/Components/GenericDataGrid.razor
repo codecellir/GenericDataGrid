@@ -1,219 +1,241 @@
 @typeparam TItem
 
 <div @ref="_gridRoot" class="gdg-grid-host">
-<MudPaper Outlined="true" Elevation="0" Class="gdg-root"
-          Style="@($"--gdg-selected-row-color: {EffectiveSelectedRowColor};")">
-    <MudTable T="TItem" Items="@_items" Dense="@(Dense || Compact)" Class="@(Compact ? "gdg-compact" : null)" Hover="true" Bordered="true" Striped="true"
-              Loading="@_loading" FixedHeader="true" Height="@Height" Breakpoint="Breakpoint.None"
-              Virtualize="@Virtualize" ItemSize="@EffectiveItemSize" OverscanCount="@Math.Max(0, OverscanCount)"
-              MultiSelection="@Options.EnableMultiSelect"
-              SelectedItems="@_selectedItems" SelectedItemsChanged="HandleSelectedItemsChanged"
-              RowClassFunc="GetRowClass" OnRowClick="HandleRowClick">
-        <ToolBarContent>
-            @if (ToolbarContent is not null)
-            {
-                @ToolbarContent
-            }
-            <MudSpacer />
-            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="gdg-toolbar-actions">
-                @if (Options.EnableMultiSelect)
+    <MudPaper Outlined="true" Elevation="0" Class="gdg-root"
+              Style="@($"--gdg-selected-row-color: {EffectiveSelectedRowColor};")">
+        <MudTable T="TItem" Items="@_items" Dense="@(Dense || Compact)" Class="@(Compact ? "gdg-compact" : null)" Hover="true" Bordered="true" Striped="true"
+                  Loading="@_loading" FixedHeader="true" Height="@Height" Breakpoint="Breakpoint.None"
+                  Virtualize="@Virtualize" ItemSize="@EffectiveItemSize" OverscanCount="@Math.Max(0, OverscanCount)"
+                  MultiSelection="@Options.EnableMultiSelect"
+                  SelectedItems="@_selectedItems" SelectedItemsChanged="HandleSelectedItemsChanged"
+                  RowClassFunc="GetRowClass" OnRowClick="HandleRowClick">
+            <ToolBarContent>
+                @if (ToolbarContent is not null)
                 {
-                    <MudTooltip Text="تعداد ردیف‌های انتخاب‌شده">
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
-                                 Color="@(_selectedItems.Count > 0 ? Color.Primary : Color.Default)"
-                                 Icon="@Icons.Material.Filled.CheckBox">
-                            انتخاب‌شده: @_selectedItems.Count
-                        </MudChip>
-                    </MudTooltip>
+                    @ToolbarContent
                 }
-                @if (!string.IsNullOrWhiteSpace(EffectiveSortDescription))
-                {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
-                             Color="Color.Info" Icon="@Icons.Material.Filled.Sort"
-                             OnClose="ClearSortAsync" Closeable="true" Disabled="@_loading">
-                        @EffectiveSortDescription
-                    </MudChip>
-                }
-                @if (Options.EnableRefreshIndicator && _lastRefreshedAt.HasValue)
-                {
-                    <MudTooltip Text="آخرین دریافت موفق داده‌ها">
-                        <MudText Typo="Typo.caption" Class="gdg-refresh-indicator">
-                            <MudIcon Icon="@Icons.Material.Filled.Schedule" Size="Size.Small" />
-                            @_lastRefreshedAt.Value.ToLocalTime().ToString("HH:mm:ss")
-                        </MudText>
-                    </MudTooltip>
-                }
-                @if (Options.EnableFullscreen)
-                {
-                    <MudTooltip Text="@(_isFullscreen ? "خروج از تمام‌صفحه" : "نمایش تمام‌صفحه")">
-                        <MudIconButton Icon="@(_isFullscreen ? Icons.Material.Filled.FullscreenExit : Icons.Material.Filled.Fullscreen)"
-                                       Color="Color.Default" Size="Size.Small" Disabled="@_loading"
-                                       OnClick="ToggleFullscreenAsync" Class="gdg-toolbar-button" />
-                    </MudTooltip>
-                }
-                @if (Options.EnableAutoFit)
-                {
-                    <MudTooltip Text="تنظیم خودکار عرض ستون‌ها">
-                        <MudIconButton Icon="@Icons.Material.Filled.FitScreen" Color="Color.Default"
-                                       Size="Size.Small" Disabled="@_loading" OnClick="AutoFitColumnsAsync"
-                                       Class="gdg-toolbar-button" />
-                    </MudTooltip>
-                }
-                @if (Options.EnableExcelExport)
-                {
-                    <MudTooltip Text="دریافت خروجی اکسل">
-                        <MudButton Variant="Variant.Text"
-                                   Color="Color.Success"
-                                   Size="Size.Small"
-                                   StartIcon="@Icons.Material.Filled.FileDownload"
-                                   Loading="@_exporting"
-                                   Disabled="@(_loading || _exporting)"
-                                   OnClick="ExportExcelAsync"
-                                   Class="gdg-toolbar-button gdg-export-button">
-                            خروجی اکسل
-                        </MudButton>
-                    </MudTooltip>
-                }
-                <ColumnVisibilityPicker TItem="TItem" Columns="_orderedColumns" VisibleColumns="_visibleColumns"
-                                        VisibleColumnsChanged="VisibilityChanged" ColumnOrderChanged="ColumnOrderChanged" />
-            </MudStack>
-            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0" Class="gdg-search-container">
-                <MudTextField T="string" Value="_search" ValueChanged="SearchChanged"
-                              Placeholder="جستجو" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
-                              Immediate="false" OnKeyUp="SearchKeyUp" Class="mt-0 gdg-search-field" />
-                @if (!string.IsNullOrWhiteSpace(_search))
-                {
-                    <MudTooltip Text="پاک کردن جستجو">
-                        <MudIconButton Icon="@Icons.Material.Filled.Close"
-                                       Color="Color.Default" Size="Size.Small"
-                                       Disabled="@_loading" OnClick="ClearSearchAsync"
-                                       Class="gdg-clear-search" />
-                    </MudTooltip>
-                }
-            </MudStack>
-        </ToolBarContent>
-        <HeaderContent>
-            <MudTh Class="gdg-index-header" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">#</MudTh>
-            @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
-            {
-                <MudTh Style="@GetColumnStyle(column)" Class="@GetHeaderClass(column)" draggable="@(column.Reorderable ? "true" : "false")" data-column-name="@column.ColumnName"
-                       @ondragstart="() => StartHeaderDrag(column)" @ondragover:preventDefault @ondragenter="() => SetHeaderDragOver(column)"
-                       @ondrop="() => DropHeaderColumnAsync(column)" @ondragend="EndHeaderDrag">
-                    <SortableGridHeader Title="@column.Title" ColumnName="@column.ColumnName"
-                                        Sortable="@column.Sortable" UseFilter="@column.UseFilter"
-                                        FilterType="@column.FilterType" EnumType="@column.EnumType"
-                                        Searchable="@column.Searchable" CurrentSearch="@GetColumnSearch(column.ColumnName)"
-                                        OnColumnSearchEvent="ColumnSearchChanged"
-                                        SortedColumn="@_sortColumn" SortedOrder="@_sortOrder"
-                                        CurrentFilter="@GetFilter(column.ColumnName)"
-                                        OnSortEvent="SortChanged" OnFilterEvent="FilterChanged" />
-                    @if (column.Resizable)
-                    {
-                        <span class="gdg-resize-handle" data-column-name="@column.ColumnName" data-min-width="@column.MinWidth" data-max-width="@(column.MaxWidth is > 0 ? column.MaxWidth.Value.ToString() : string.Empty)" title="تغییر عرض ستون"></span>
-                    }
-                </MudTh>
-            }
-            @if (RowActions is not null)
-            {
-                <MudTh Class="gdg-row-actions-header">عملیات</MudTh>
-            }
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd Class="gdg-index-cell" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">@(_request.Pagination.Page * _request.Pagination.PageSize - _request.Pagination.PageSize + _items.IndexOf(context) + 1)</MudTd>
-            @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
-            {
-                <MudTd DataLabel="@column.Title" Style="@GetColumnStyle(column)" Class="@GetColumnClass(column)" data-column-name="@column.ColumnName">
-                    <div class="gdg-cell-content">
-                        <div class="gdg-cell-value">
-                            @if (column.Template is not null)
-                            {
-                                @column.Template(context)
-                            }
-                            else
-                            {
-                                @column.ValueSelector?.Invoke(context)
-                            }
-                        </div>
-                        @if (Options.EnableQuickFilter && column.UseFilter && (column.FilterValueSelector ?? column.ValueSelector) is not null)
-                        {
-                            <span @onclick:stopPropagation="true">
-                                <MudTooltip Text="فیلتر سریع بر اساس این مقدار">
-                                    <MudIconButton Icon="@Icons.Material.Filled.FilterAlt"
-                                                   Size="Size.Small" Color="Color.Default"
-                                                   Class="gdg-quick-filter-button"
-                                                   Disabled="@_loading"
-                                                   OnClick="@(() => QuickFilterAsync(column, context))" />
-                                </MudTooltip>
-                            </span>
-                        }
-                    </div>
-                </MudTd>
-            }
-            @if (RowActions is not null)
-            {
-                <MudTd Class="gdg-row-actions-cell" DataLabel="عملیات" @onclick:stopPropagation="true">@RowActions(context)</MudTd>
-            }
-        </RowTemplate>
-        <LoadingContentBody>
-            @for (var row = 0; row < 6; row++)
-            {
-                <tr class="gdg-skeleton-row">
+                <MudSpacer />
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="gdg-toolbar-actions">
                     @if (Options.EnableMultiSelect)
                     {
-                        <td class="mud-table-cell gdg-skeleton-selection">
-                            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="18px" Height="18px" />
-                        </td>
+                        <MudTooltip Text="تعداد ردیف‌های انتخاب‌شده">
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                     Color="@(_selectedItems.Count > 0 ? Color.Primary : Color.Default)"
+                                     Icon="@Icons.Material.Filled.CheckBox">
+                                انتخاب‌شده: @_selectedItems.Count
+                            </MudChip>
+                        </MudTooltip>
                     }
-                    <td class="mud-table-cell gdg-skeleton-number">
-                        <MudSkeleton Width="22px" Height="14px" />
-                    </td>
-                    @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
+                    @if (!string.IsNullOrWhiteSpace(EffectiveSortDescription))
                     {
-                        <td class="mud-table-cell">
-                            <MudSkeleton Width="@(row % 3 == 0 ? "78%" : row % 3 == 1 ? "58%" : "68%")"
-                                         Height="16px" />
-                        </td>
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                 Color="Color.Info" Icon="@Icons.Material.Filled.Sort"
+                                 OnClose="ClearSortAsync" Closeable="true" Disabled="@_loading">
+                            @EffectiveSortDescription
+                        </MudChip>
                     }
-                    @if (RowActions is not null)
+                    @if (Options.EnableRefreshIndicator && _lastRefreshedAt.HasValue)
                     {
-                        <td class="mud-table-cell gdg-row-actions-cell"></td>
+                        <MudTooltip Text="آخرین دریافت موفق داده‌ها">
+                            <MudText Typo="Typo.caption" Class="gdg-refresh-indicator">
+                                <MudIcon Icon="@Icons.Material.Filled.Schedule" Size="Size.Small" />
+                                @_lastRefreshedAt.Value.ToLocalTime().ToString("HH:mm:ss")
+                            </MudText>
+                        </MudTooltip>
                     }
-                </tr>
-            }
-        </LoadingContentBody>
-        <NoRecordsContent>
-            @if (_error is not null)
-            {
-                <div class="gdg-load-error" role="alert">
-                    <MudIcon Icon="@Icons.Material.Filled.CloudOff" Size="Size.Large" Color="Color.Error" />
-                    <MudText Typo="Typo.h6">خطا در دریافت اطلاعات</MudText>
-                    <MudText Typo="Typo.body2" Class="gdg-load-error-message">@_error</MudText>
-                    <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Refresh"
-                               Disabled="@_loading" OnClick="ReloadAsync">
-                        تلاش مجدد
-                    </MudButton>
-                </div>
-            }
-            else
-            {
-                <MudText Class="pa-4">رکوردی یافت نشد.</MudText>
-            }
-        </NoRecordsContent>
+                    @if (Options.EnableFullscreen)
+                    {
+                        <MudTooltip Text="@(_isFullscreen ? "خروج از تمام‌صفحه" : "نمایش تمام‌صفحه")">
+                            <MudIconButton Icon="@(_isFullscreen ? Icons.Material.Filled.FullscreenExit : Icons.Material.Filled.Fullscreen)"
+                                           Color="Color.Default" Size="Size.Small" Disabled="@_loading"
+                                           OnClick="ToggleFullscreenAsync" Class="gdg-toolbar-button" />
+                        </MudTooltip>
+                    }
+                    @if (Options.EnableAutoFit)
+                    {
+                        <MudTooltip Text="تنظیم خودکار عرض ستون‌ها">
+                            <MudIconButton Icon="@Icons.Material.Filled.FitScreen" Color="Color.Default"
+                                           Size="Size.Small" Disabled="@_loading" OnClick="AutoFitColumnsAsync"
+                                           Class="gdg-toolbar-button" />
+                        </MudTooltip>
+                    }
+                    @if (Options.EnableExcelExport)
+                    {
+                        <MudTooltip Text="دریافت خروجی اکسل">
+                            <MudButton Variant="Variant.Text"
+                                       Color="Color.Success"
+                                       Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.FileDownload"
+                                       Loading="@_exporting"
+                                       Disabled="@(_loading || _exporting)"
+                                       OnClick="ExportExcelAsync"
+                                       Class="gdg-toolbar-button gdg-export-button">
+                                خروجی اکسل
+                            </MudButton>
+                        </MudTooltip>
+                    }
+                    <ColumnVisibilityPicker TItem="TItem" Columns="_orderedColumns" VisibleColumns="_visibleColumns"
+                                            VisibleColumnsChanged="VisibilityChanged" ColumnOrderChanged="ColumnOrderChanged" />
+                </MudStack>
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0" Class="gdg-search-container">
+                    <MudTextField T="string" Value="_search" ValueChanged="SearchChanged"
+                                  Placeholder="جستجو" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                                  Immediate="false" OnKeyUp="SearchKeyUp" Class="mt-0 gdg-search-field" />
+                    @if (!string.IsNullOrWhiteSpace(_search))
+                    {
+                        <MudTooltip Text="پاک کردن جستجو">
+                            <MudIconButton Icon="@Icons.Material.Filled.Close"
+                                           Color="Color.Default" Size="Size.Small"
+                                           Disabled="@_loading" OnClick="ClearSearchAsync"
+                                           Class="gdg-clear-search" />
+                        </MudTooltip>
+                    }
+                </MudStack>
+            </ToolBarContent>
+            <HeaderContent>
+                <MudTh Class="gdg-index-header" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">#</MudTh>
+                @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
+                {
+                    <MudTh Style="@GetColumnStyle(column)" Class="@GetHeaderClass(column)" draggable="@(column.Reorderable ? "true" : "false")" data-column-name="@column.ColumnName"
+                           @ondragstart="() => StartHeaderDrag(column)" @ondragover:preventDefault @ondragenter="() => SetHeaderDragOver(column)"
+                           @ondrop="() => DropHeaderColumnAsync(column)" @ondragend="EndHeaderDrag">
+                        <SortableGridHeader Title="@column.Title" ColumnName="@column.ColumnName"
+                                            Sortable="@column.Sortable" UseFilter="@column.UseFilter"
+                                            FilterType="@column.FilterType" EnumType="@column.EnumType"
+                                            Searchable="@column.Searchable" CurrentSearch="@GetColumnSearch(column.ColumnName)"
+                                            OnColumnSearchEvent="ColumnSearchChanged"
+                                            SortedColumn="@_sortColumn" SortedOrder="@_sortOrder"
+                                            CurrentFilter="@GetFilter(column.ColumnName)"
+                                            OnSortEvent="SortChanged" OnFilterEvent="FilterChanged" />
+                        @if (column.Resizable)
+                        {
+                            <span class="gdg-resize-handle" data-column-name="@column.ColumnName" data-min-width="@column.MinWidth" data-max-width="@(column.MaxWidth is > 0 ? column.MaxWidth.Value.ToString() : string.Empty)" title="تغییر عرض ستون"></span>
+                        }
+                    </MudTh>
+                }
+                @if (RowActions is not null)
+                {
+                    <MudTh Class="gdg-row-actions-header">عملیات</MudTh>
+                }
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd Class="gdg-index-cell" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">@(_request.Pagination.Page * _request.Pagination.PageSize - _request.Pagination.PageSize + _items.IndexOf(context) + 1)</MudTd>
+                @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
+                {
+                    <MudTd DataLabel="@column.Title" Style="@GetColumnStyle(column)" Class="@GetColumnClass(column)" data-column-name="@column.ColumnName">
+                        <div class="gdg-cell-content">
+                            <div class="gdg-cell-value">
+                                @if (column.Template is not null)
+                                {
+                                    @column.Template(context)
+                                }
+                                else
+                                {
+                                    @column.ValueSelector?.Invoke(context)
+                                }
+                            </div>
+                            @if (Options.EnableQuickFilter && column.UseFilter && (column.FilterValueSelector ?? column.ValueSelector) is not null)
+                            {
+                                <span @onclick:stopPropagation="true">
+                                    <MudTooltip Text="فیلتر سریع بر اساس این مقدار">
+                                        <MudIconButton Icon="@Icons.Material.Filled.FilterAlt"
+                                                       Size="Size.Small" Color="Color.Default"
+                                                       Class="gdg-quick-filter-button"
+                                                       Disabled="@_loading"
+                                                       OnClick="@(() => QuickFilterAsync(column, context))" />
+                                    </MudTooltip>
+                                </span>
+                            }
+                        </div>
+                    </MudTd>
+                }
+                @if (RowActions is not null)
+                {
+                    <MudTd Class="gdg-row-actions-cell" DataLabel="عملیات" @onclick:stopPropagation="true">@RowActions(context)</MudTd>
+                }
+            </RowTemplate>
+            <LoadingContentBody>
+                @for (var row = 0; row < 6; row++)
+                {
+                    <tr class="gdg-skeleton-row">
+                        @if (Options.EnableMultiSelect)
+                        {
+                            <td class="mud-table-cell gdg-skeleton-selection">
+                                <MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="18px" Height="18px" />
+                            </td>
+                        }
+                        <td class="mud-table-cell gdg-skeleton-number">
+                            <MudSkeleton Width="22px" Height="14px" />
+                        </td>
+                        @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
+                        {
+                            <td class="mud-table-cell">
+                                <MudSkeleton Width="@(row % 3 == 0 ? "78%" : row % 3 == 1 ? "58%" : "68%")"
+                                             Height="16px" />
+                            </td>
+                        }
+                        @if (RowActions is not null)
+                        {
+                            <td class="mud-table-cell gdg-row-actions-cell"></td>
+                        }
+                    </tr>
+                }
+            </LoadingContentBody>
+            <NoRecordsContent>
+                @if (_error is not null)
+                {
+                    <div class="gdg-load-error" role="alert">
+                        <MudIcon Icon="@Icons.Material.Filled.CloudOff" Size="Size.Large" Color="Color.Error" />
+                        <MudText Typo="Typo.h6">خطا در دریافت اطلاعات</MudText>
+                        <MudText Typo="Typo.body2" Class="gdg-load-error-message">@_error</MudText>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Refresh"
+                                   Disabled="@_loading" OnClick="ReloadAsync">
+                            تلاش مجدد
+                        </MudButton>
+                    </div>
+                }
+                else
+                {
+                    <MudText Class="pa-4">رکوردی یافت نشد.</MudText>
+                }
+            </NoRecordsContent>
 
-    </MudTable>
-    <PaginationComponent Selected="@_request.Pagination.Page" TotalPage="@_totalPages" TotalCount="@_totalCount"
-                         PageSize="@_request.Pagination.PageSize" PageSizes="PageSizes"
-                         SelectedChanged="PageChanged" PageSizeChanged="PageSizeChanged"
-                         OnRefresh="ReloadAsync" Loading="@_loading" />
-    @if (_exportError is not null)
-    {
-        <MudAlert Severity="Severity.Error" Class="ma-2">@_exportError</MudAlert>
-    }
-</MudPaper>
+        </MudTable>
+        <PaginationComponent Selected="@_request.Pagination.Page" TotalPage="@_totalPages" TotalCount="@_totalCount"
+                             PageSize="@_request.Pagination.PageSize" PageSizes="PageSizes"
+                             SelectedChanged="PageChanged" PageSizeChanged="PageSizeChanged"
+                             OnRefresh="ReloadAsync" Loading="@_loading" />
+        @if (_exportError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="ma-2">@_exportError</MudAlert>
+        }
+    </MudPaper>
 </div>
 
 <style>
-    .gdg-grid-host { min-width: 0; }\n\n    .gdg-load-error {\n        display: flex;\n        flex-direction: column;\n        align-items: center;\n        justify-content: center;\n        gap: 12px;\n        padding: 32px 20px;\n        margin: 12px;\n        border: 1px solid var(--mud-palette-error);\n        border-radius: 12px;\n        background: color-mix(in srgb, var(--mud-palette-error) 5%, var(--mud-palette-surface));\n        text-align: center;\n    }\n\n    .gdg-load-error-message {\n        color: var(--mud-palette-text-secondary);\n        overflow-wrap: anywhere;\n        max-width: 100%;\n    }
+    .gdg-grid-host {
+        min-width: 0;
+    }
+
+    .gdg-load-error {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 32px 20px;
+        margin: 12px;
+        border: 1px solid var(--mud-palette-error);
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--mud-palette-error) 5%, var(--mud-palette-surface));
+        text-align: center;
+    }
+
+    .gdg-load-error-message {
+        color: var(--mud-palette-text-secondary);
+        overflow-wrap: anywhere;
+        max-width: 100%;
+    }
 
     .gdg-root .mud-table-toolbar {
         position: relative;
@@ -253,7 +275,11 @@
         min-width: 0;
     }
 
-    .gdg-cell-value { min-width: 0; overflow-wrap: anywhere; }
+    .gdg-cell-value {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
     .gdg-quick-filter-button {
         flex: 0 0 auto;
         opacity: .18;
@@ -261,8 +287,11 @@
         width: 26px;
         height: 26px;
     }
-    .gdg-root .mud-table-row:hover .gdg-quick-filter-button,
-    .gdg-quick-filter-button:focus-visible { opacity: 1; }
+
+        .gdg-root .mud-table-row:hover .gdg-quick-filter-button,
+        .gdg-quick-filter-button:focus-visible {
+            opacity: 1;
+        }
 
     .gdg-grid-host:fullscreen {
         box-sizing: border-box;
@@ -272,11 +301,15 @@
         padding: 12px;
         background: var(--mud-palette-background);
     }
-    .gdg-grid-host:fullscreen .gdg-root { min-height: 100%; }
-    .gdg-grid-host:fullscreen .mud-table-container {
-        height: calc(100vh - 190px) !important;
-        max-height: calc(100vh - 190px) !important;
-    }
+
+        .gdg-grid-host:fullscreen .gdg-root {
+            min-height: 100%;
+        }
+
+        .gdg-grid-host:fullscreen .mud-table-container {
+            height: calc(100vh - 190px) !important;
+            max-height: calc(100vh - 190px) !important;
+        }
 
     .gdg-search-container {
         min-width: 190px;
@@ -292,10 +325,24 @@
         flex-shrink: 0;
     }
 
-    .gdg-root .mud-table-head th[draggable="true"] { cursor: grab; }
-    .gdg-root .mud-table-head th[draggable="true"]:active { cursor: grabbing; }
-    .gdg-root .mud-table-head th.gdg-header-dragging { opacity: .45; }
-    .gdg-root .mud-table-head th.gdg-header-drag-over { box-shadow: inset 0 0 0 2px var(--mud-palette-primary); background: var(--mud-palette-action-default-hover); position: relative; z-index: 1; }
+    .gdg-root .mud-table-head th[draggable="true"] {
+        cursor: grab;
+    }
+
+        .gdg-root .mud-table-head th[draggable="true"]:active {
+            cursor: grabbing;
+        }
+
+    .gdg-root .mud-table-head th.gdg-header-dragging {
+        opacity: .45;
+    }
+
+    .gdg-root .mud-table-head th.gdg-header-drag-over {
+        box-shadow: inset 0 0 0 2px var(--mud-palette-primary);
+        background: var(--mud-palette-action-default-hover);
+        position: relative;
+        z-index: 1;
+    }
 
     .gdg-root .mud-table-body tr.gdg-selected-row > td.mud-table-cell {
         background-color: var(--gdg-selected-row-color) !important;
@@ -355,7 +402,10 @@
         }
     }
 
-    .gdg-root .mud-table-head th[data-column-name] { position: relative; }
+    .gdg-root .mud-table-head th[data-column-name] {
+        position: relative;
+    }
+
     .gdg-root .gdg-resize-handle {
         position: absolute;
         inset-block: 0;
@@ -365,20 +415,31 @@
         touch-action: none;
         z-index: 5;
     }
-    .gdg-root .gdg-resize-handle::after {
-        content: "";
-        position: absolute;
-        inset-block: 25%;
-        inset-inline-end: 3px;
-        width: 2px;
-        border-radius: 2px;
-        background: transparent;
-    }
-    .gdg-root .gdg-resize-handle:hover::after,
-    .gdg-root .gdg-resize-handle:active::after,
-    .gdg-root .gdg-resize-handle:focus-visible::after { background: var(--mud-palette-primary); }
+
+        .gdg-root .gdg-resize-handle::after {
+            content: "";
+            position: absolute;
+            inset-block: 25%;
+            inset-inline-end: 3px;
+            width: 2px;
+            border-radius: 2px;
+            background: transparent;
+        }
+
+        .gdg-root .gdg-resize-handle:hover::after,
+        .gdg-root .gdg-resize-handle:active::after,
+        .gdg-root .gdg-resize-handle:focus-visible::after {
+            background: var(--mud-palette-primary);
+        }
+
     .gdg-root .gdg-row-actions-header,
-    .gdg-root .gdg-row-actions-cell { white-space: nowrap; }
+    .gdg-root .gdg-row-actions-cell {
+        white-space: nowrap;
+    }
+
     body.gdg-column-resizing,
-    body.gdg-column-resizing * { cursor: col-resize !important; user-select: none !important; }
+    body.gdg-column-resizing * {
+        cursor: col-resize !important;
+        user-select: none !important;
+    }
 </style>
