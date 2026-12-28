@@ -1,17 +1,53 @@
 using GenericDataGrid.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace GenericDataGrid.Components;
 
-public partial class ColumnVisibilityPicker<TItem>
+public partial class ColumnVisibilityPicker<TItem> : IAsyncDisposable
 {
+    private const string JavaScriptModulePath = "./_content/GenericDataGrid/genericDataGrid.js";
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    private ElementReference _pickerRoot;
+    private IJSObjectReference? _jsModule;
     [Parameter, EditorRequired] public IReadOnlyList<GridColumn<TItem>> Columns { get; set; } = [];
     [Parameter] public HashSet<string> VisibleColumns { get; set; } = [];
     [Parameter] public EventCallback<HashSet<string>> VisibleColumnsChanged { get; set; }
     [Parameter] public EventCallback<List<string>> ColumnOrderChanged { get; set; }
 
     private bool _isOpen;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            _jsModule = await JS.InvokeAsync<IJSObjectReference>("import", JavaScriptModulePath);
+            await _jsModule.InvokeVoidAsync("enableColumnDragDrop", _pickerRoot);
+        }
+        catch (InvalidOperationException)
+        {
+            // JS interop is unavailable during prerendering.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_jsModule is null) return;
+
+        try
+        {
+            await _jsModule.InvokeVoidAsync("disableColumnDragDrop", _pickerRoot);
+            await _jsModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The Blazor circuit is already disconnected.
+        }
+    }
+
     private string _columnSearch = string.Empty;
     private string? _draggedColumnName;
     private string? _dragOverColumnName;
