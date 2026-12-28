@@ -24,6 +24,17 @@ public partial class ColumnVisibilityPicker<TItem>
 
     private void ColumnSearchChanged(string? value) => _columnSearch = value ?? string.Empty;
 
+    private int GetColumnIndex(GridColumn<TItem> column)
+    {
+        for (var i = 0; i < Columns.Count; i++)
+        {
+            if (ReferenceEquals(Columns[i], column))
+                return i;
+        }
+
+        return -1;
+    }
+
     private void TogglePicker() => _isOpen = !_isOpen;
 
     private void ClosePicker() => _isOpen = false;

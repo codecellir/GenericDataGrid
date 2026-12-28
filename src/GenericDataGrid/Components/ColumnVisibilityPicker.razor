@@ -73,7 +73,7 @@
                     }
                     @foreach (var column in FilteredColumns)
                     {
-                        var index = Columns.IndexOf(column);
+                        var index = GetColumnIndex(column);
                         <MudStack @key="column.ColumnName"
                                   Row="true"
                                   AlignItems="AlignItems.Center"
