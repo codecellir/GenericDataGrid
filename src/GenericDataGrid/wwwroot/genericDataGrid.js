@@ -41,3 +41,29 @@ export async function downloadStream(fileName, contentType, streamReference) {
 
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+
+const columnDragHandlers = new WeakMap();
+
+export function enableColumnDragDrop(root) {
+    if (!root || columnDragHandlers.has(root)) return;
+
+    const onDragStart = event => {
+        const row = event.target.closest('[data-column-name][draggable="true"]');
+        if (!row || !root.contains(row) || !event.dataTransfer) return;
+
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", row.dataset.columnName || "column");
+    };
+
+    root.addEventListener("dragstart", onDragStart);
+    columnDragHandlers.set(root, onDragStart);
+}
+
+export function disableColumnDragDrop(root) {
+    const handler = root && columnDragHandlers.get(root);
+    if (!handler) return;
+
+    root.removeEventListener("dragstart", handler);
+    columnDragHandlers.delete(root);
+}
