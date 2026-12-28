@@ -23,8 +23,6 @@ public sealed class GridColumn<TItem>
     public int MinWidth { get; set; } = 60;
     /// <summary>Maximum width used while resizing; null means unlimited.</summary>
     public int? MaxWidth { get; set; }
-    /// <summary>Pins the column to the logical start or end of the grid.</summary>
-    public StickyPosition Sticky { get; set; } = StickyPosition.None;
     public Func<TItem, object?>? ValueSelector { get; set; }
     public RenderFragment<TItem>? Template { get; set; }
 }
