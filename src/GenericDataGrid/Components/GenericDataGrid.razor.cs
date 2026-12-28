@@ -255,6 +255,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             _dotNetReference = DotNetObjectReference.Create(this);
             await _dragModule.InvokeVoidAsync("enableColumnDragDrop", _gridRoot);
             await _dragModule.InvokeVoidAsync("enableColumnResizing", _gridRoot, _dotNetReference);
+            await _dragModule.InvokeVoidAsync("enableFullscreenListener", _gridRoot, _dotNetReference);
         }
         catch (InvalidOperationException)
         {
