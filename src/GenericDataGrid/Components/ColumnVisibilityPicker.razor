@@ -1,6 +1,6 @@
 @typeparam TItem
 
-<div class="column-picker-root @(_isOpen ? "column-picker-root-open" : null)"
+<div @ref="_pickerRoot" class="column-picker-root @(_isOpen ? "column-picker-root-open" : null)"
      @onkeydown="HandlePickerKeyDown">
     <MudTooltip Text="مدیریت نمایش و ترتیب ستون‌ها">
         <MudButton Variant="Variant.Outlined"
@@ -79,7 +79,8 @@
                                   AlignItems="AlignItems.Center"
                                   Justify="Justify.SpaceBetween"
                                   Class="@GetColumnItemClass(column)"
-                                  draggable="@column.Reorderable"
+                                  draggable="@(column.Reorderable ? "true" : "false")"
+                                  data-column-name="@column.ColumnName"
                                   @ondragstart="@(() => StartColumnDrag(column))"
                                   @ondragover:preventDefault
                                   @ondragenter="@(() => SetDragOver(column))"
