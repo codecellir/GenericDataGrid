@@ -181,7 +181,24 @@
                 </tr>
             }
         </LoadingContentBody>
-        <NoRecordsContent><MudText Class="pa-4">رکوردی یافت نشد.</MudText></NoRecordsContent>
+        <NoRecordsContent>
+            @if (_error is not null)
+            {
+                <div class="gdg-load-error" role="alert">
+                    <MudIcon Icon="@Icons.Material.Filled.CloudOff" Size="Size.Large" Color="Color.Error" />
+                    <MudText Typo="Typo.h6">خطا در دریافت اطلاعات</MudText>
+                    <MudText Typo="Typo.body2" Class="gdg-load-error-message">@_error</MudText>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Refresh"
+                               Disabled="@_loading" OnClick="ReloadAsync">
+                        تلاش مجدد
+                    </MudButton>
+                </div>
+            }
+            else
+            {
+                <MudText Class="pa-4">رکوردی یافت نشد.</MudText>
+            }
+        </NoRecordsContent>
 
     </MudTable>
     <PaginationComponent Selected="@_request.Pagination.Page" TotalPage="@_totalPages" TotalCount="@_totalCount"
@@ -200,7 +217,7 @@
 </div>
 
 <style>
-    .gdg-grid-host { min-width: 0; }
+    .gdg-grid-host { min-width: 0; }\n\n    .gdg-load-error {\n        display: flex;\n        flex-direction: column;\n        align-items: center;\n        justify-content: center;\n        gap: 12px;\n        padding: 32px 20px;\n        margin: 12px;\n        border: 1px solid var(--mud-palette-error);\n        border-radius: 12px;\n        background: color-mix(in srgb, var(--mud-palette-error) 5%, var(--mud-palette-surface));\n        text-align: center;\n    }\n\n    .gdg-load-error-message {\n        color: var(--mud-palette-text-secondary);\n        overflow-wrap: anywhere;\n        max-width: 100%;\n    }
 
     .gdg-root .mud-table-toolbar {
         position: relative;
