@@ -279,3 +279,42 @@ The grid passes `GridRequest` containing:
 - `Dictionary<string, string> ColumnSearches` mapping each currently searched column name to its search term (empty values remove that column's search)
 
 A `dotnet build` has not been run for this revision.
+
+## Sticky columns, resizing and row actions
+
+Use `StickyPosition.Start` or `StickyPosition.End` to pin a column to the logical start or end of the table. Logical positions work in both RTL and LTR layouts. Sticky offsets are recalculated after column visibility/order changes and column resizing.
+
+Set `Resizable = false` to disable resizing for a column. `MinWidth` and optional `MaxWidth` constrain the resize range; `Width` supplies the initial CSS width. The Auto Fit action is enabled by default and can be disabled with `GridOptions.EnableAutoFit = false`.
+
+```csharp
+new GridColumn<Product>
+{
+    ColumnName = "Id",
+    Title = "شناسه",
+    Sticky = StickyPosition.Start,
+    Resizable = false
+};
+
+new GridColumn<Product>
+{
+    ColumnName = "Status",
+    Title = "وضعیت",
+    Sticky = StickyPosition.End,
+    Width = "160px",
+    MinWidth = 120,
+    MaxWidth = 280
+};
+```
+
+Provide a typed `RowActions` template to render per-row buttons or menus. The action cell is added only when the template is supplied; clicks inside it do not trigger the grid's `RowClick` callback.
+
+```razor
+<GenericDataGrid TItem="Product" Columns="_columns" LoadData="LoadData">
+    <RowActions Context="product">
+        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                       OnClick="@(() => OpenProduct(product))" />
+    </RowActions>
+</GenericDataGrid>
+```
+
+Column widths changed by the user are kept in the component's current session. They are intentionally not added to the existing localStorage settings, which continue to persist only column visibility/order and page size.

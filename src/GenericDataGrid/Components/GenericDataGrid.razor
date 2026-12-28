@@ -34,6 +34,14 @@
                         @EffectiveSortDescription
                     </MudChip>
                 }
+                @if (Options.EnableAutoFit)
+                {
+                    <MudTooltip Text="تنظیم خودکار عرض ستون‌ها">
+                        <MudIconButton Icon="@Icons.Material.Filled.FitScreen" Color="Color.Default"
+                                       Size="Size.Small" Disabled="@_loading" OnClick="AutoFitColumnsAsync"
+                                       Class="gdg-toolbar-button" />
+                    </MudTooltip>
+                }
                 @if (Options.EnableExcelExport)
                 {
                     <MudTooltip Text="دریافت خروجی اکسل">
@@ -68,10 +76,10 @@
             </MudStack>
         </ToolBarContent>
         <HeaderContent>
-            <MudTh>#</MudTh>
+            <MudTh Class="gdg-index-header">#</MudTh>
             @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
             {
-                <MudTh Style="@($"width:{column.Width}")" Class="@GetHeaderClass(column)" draggable="@(column.Reorderable ? "true" : "false")" data-column-name="@column.ColumnName"
+                <MudTh Style="@GetColumnStyle(column)" Class="@GetHeaderClass(column)" draggable="@(column.Reorderable ? "true" : "false")" data-column-name="@column.ColumnName"
                        @ondragstart="() => StartHeaderDrag(column)" @ondragover:preventDefault @ondragenter="() => SetHeaderDragOver(column)"
                        @ondrop="() => DropHeaderColumnAsync(column)" @ondragend="EndHeaderDrag">
                     <SortableGridHeader Title="@column.Title" ColumnName="@column.ColumnName"
@@ -82,14 +90,22 @@
                                         SortedColumn="@_sortColumn" SortedOrder="@_sortOrder"
                                         CurrentFilter="@GetFilter(column.ColumnName)"
                                         OnSortEvent="SortChanged" OnFilterEvent="FilterChanged" />
+                    @if (column.Resizable)
+                    {
+                        <span class="gdg-resize-handle" data-column-name="@column.ColumnName" data-min-width="@column.MinWidth" data-max-width="@(column.MaxWidth is > 0 ? column.MaxWidth.Value.ToString() : string.Empty)" title="تغییر عرض ستون"></span>
+                    }
                 </MudTh>
+            }
+            @if (RowActions is not null)
+            {
+                <MudTh Class="gdg-row-actions-header">عملیات</MudTh>
             }
         </HeaderContent>
         <RowTemplate>
-            <MudTd>@(_request.Pagination.Page * _request.Pagination.PageSize - _request.Pagination.PageSize + _items.IndexOf(context) + 1)</MudTd>
+            <MudTd Class="gdg-index-cell">@(_request.Pagination.Page * _request.Pagination.PageSize - _request.Pagination.PageSize + _items.IndexOf(context) + 1)</MudTd>
             @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
             {
-                <MudTd DataLabel="@column.Title">
+                <MudTd DataLabel="@column.Title" Style="@GetColumnStyle(column)" Class="@GetColumnClass(column)" data-column-name="@column.ColumnName">
                     @if (column.Template is not null)
                     {
                         @column.Template(context)
@@ -99,6 +115,10 @@
                         @column.ValueSelector?.Invoke(context)
                     }
                 </MudTd>
+            }
+            @if (RowActions is not null)
+            {
+                <MudTd Class="gdg-row-actions-cell" DataLabel="عملیات" @onclick:stopPropagation="true">@RowActions(context)</MudTd>
             }
         </RowTemplate>
         <LoadingContentBody>
@@ -120,6 +140,10 @@
                             <MudSkeleton Width="@(row % 3 == 0 ? "78%" : row % 3 == 1 ? "58%" : "68%")"
                                          Height="16px" />
                         </td>
+                    }
+                    @if (RowActions is not null)
+                    {
+                        <td class="mud-table-cell gdg-row-actions-cell"></td>
                     }
                 </tr>
             }
@@ -231,4 +255,38 @@
             order: 2;
         }
     }
+
+    .gdg-root .mud-table-head th[data-column-name] { position: relative; }
+    .gdg-root .gdg-resize-handle {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        width: 8px;
+        cursor: col-resize;
+        touch-action: none;
+        z-index: 5;
+    }
+    .gdg-root .gdg-resize-handle::after {
+        content: "";
+        position: absolute;
+        inset-block: 25%;
+        inset-inline-end: 3px;
+        width: 2px;
+        border-radius: 2px;
+        background: transparent;
+    }
+    .gdg-root .mud-table-head th:hover .gdg-resize-handle::after,
+    .gdg-root .gdg-resize-handle:active::after { background: var(--mud-palette-primary); }
+    .gdg-root .mud-table-cell.gdg-sticky-column {
+        position: sticky !important;
+        background: var(--mud-palette-surface);
+    }
+    .gdg-root .mud-table-cell.gdg-index-sticky { position: sticky !important; inset-inline-start: var(--gdg-sticky-offset, 0px); background: var(--mud-palette-surface); z-index: 3; }\n    .gdg-root .mud-table-head th.gdg-sticky-column { z-index: 4; }
+    .gdg-root .mud-table-body td.gdg-sticky-column { z-index: 2; }
+    .gdg-root .mud-table-cell.gdg-sticky-start { inset-inline-start: var(--gdg-sticky-offset, 0px); }
+    .gdg-root .mud-table-cell.gdg-sticky-end { inset-inline-end: var(--gdg-sticky-offset, 0px); }
+    .gdg-root .gdg-row-actions-header,
+    .gdg-root .gdg-row-actions-cell { white-space: nowrap; }
+    body.gdg-column-resizing,
+    body.gdg-column-resizing * { cursor: col-resize !important; user-select: none !important; }
 </style>

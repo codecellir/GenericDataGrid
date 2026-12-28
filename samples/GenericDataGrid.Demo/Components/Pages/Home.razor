@@ -17,7 +17,14 @@
                      Virtualize="true"
                      Compact="true"
                      InitialPageSize="100"
-                     Height="500px" />
+                     Height="500px">
+        <RowActions Context="product">
+            <MudTooltip Text="نمایش محصول">
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small"
+                               Color="Color.Primary" OnClick="@(() => OnRowAction(product))" />
+            </MudTooltip>
+        </RowActions>
+    </GenericDataGrid>
     @if (_selected is not null)
     {
         <MudAlert Severity="Severity.Info" Class="mt-3">Last clicked product: @_selected.Name (ID @_selected.Id)</MudAlert>
@@ -30,13 +37,13 @@
     private HashSet<Product> _selectedProducts = [];
     private readonly List<GridColumn<Product>> _columns =
     [
-        new() { ColumnName = "Id", Title = "شناسه", Hideable = false, Reorderable = false, FilterType = FilterType.Numeric, ValueSelector = p => p.Id },
+        new() { ColumnName = "Id", Title = "شناسه", Hideable = false, Reorderable = false, Resizable = false, Sticky = StickyPosition.Start, FilterType = FilterType.Numeric, ValueSelector = p => p.Id },
         new() { ColumnName = "Name", Title = "نام", FilterType = FilterType.String, ValueSelector = p => p.Name },
         new() { ColumnName = "Category", Title = "دسته", FilterType = FilterType.EnumString, ValueSelector = p => p.Category },
         new() { ColumnName = "Price", Title = "قیمت", FilterType = FilterType.Numeric, ValueSelector = p => $"{p.Price:N0} IRR" },
         new() { ColumnName = "Stock", Title = "موجودی", FilterType = FilterType.Numeric, ValueSelector = p => p.Stock },
         new() { ColumnName = "Active", Title = "فعال", FilterType = FilterType.Boolean, Template = p => @<BooleanStatusIcon Value="@p.Active" />, ValueSelector = p => p.Active },
-        new() { ColumnName = "Status", Title = "وضعیت کالا", FilterType = FilterType.Enum, EnumType = typeof(ProductStatus), ValueSelector = p => p.Status.GetDisplayName() },
+        new() { ColumnName = "Status", Title = "وضعیت کالا", Sticky = StickyPosition.End, FilterType = FilterType.Enum, EnumType = typeof(ProductStatus), ValueSelector = p => p.Status.GetDisplayName() },
         new() { ColumnName = "CreatedAt", Title = "تاریخ ثبت", FilterType = FilterType.DateTime, ValueSelector = p => p.CreatedAt }
     ];
 
@@ -57,8 +64,13 @@
         return await Http.GetFromJsonAsync<GridResult<Product>>(Navigation.ToAbsoluteUri(url)) ?? new GridResult<Product>();
     }
 
-    private Task OnRowClick(Product product)
+    private Task OnRowAction(Product product)
     {
+        _selected = product;
+        return Task.CompletedTask;
+    }
+
+    private Task OnRowClick(Product product)\n    {
         _selected = product;
         return Task.CompletedTask;
     }

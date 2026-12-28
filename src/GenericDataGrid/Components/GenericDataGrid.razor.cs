@@ -20,6 +20,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter, EditorRequired] public IReadOnlyList<GridColumn<TItem>> Columns { get; set; } = [];
     [Parameter, EditorRequired] public Func<GridRequest, Task<GridResult<TItem>>> LoadData { get; set; } = default!;
     [Parameter] public EventCallback<TItem> RowClick { get; set; }
+    [Parameter] public RenderFragment<TItem>? RowActions { get; set; }
     [Parameter] public EventCallback<HashSet<TItem>> SelectedItemsChanged { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
     [Parameter] public bool Dense { get; set; } = true;
@@ -57,9 +58,68 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private IJSObjectReference? _storageModule;
     private IJSObjectReference? _dragModule;
     private ElementReference _gridRoot;
+    private DotNetObjectReference<GenericDataGrid<TItem>>? _dotNetReference;
+    private readonly Dictionary<string, int> _columnWidths = new(StringComparer.OrdinalIgnoreCase);
     private string? _draggedHeaderColumn;
     private string? _dragOverHeaderColumn;
     private readonly SemaphoreSlim _loadDataLock = new(1, 1);
+
+    private string GetColumnStyle(GridColumn<TItem> column)
+    {
+        var width = _columnWidths.TryGetValue(column.ColumnName, out var resizedWidth)
+            ? resizedWidth.ToString() + "px"
+            : column.Width;
+        return string.IsNullOrWhiteSpace(width) ? "" : "width:" + width + ";min-width:" + width;
+    }
+
+    private string GetColumnClass(GridColumn<TItem> column)
+    {
+        var classes = new List<string>();
+        if (column.Sticky != StickyPosition.None) classes.Add("gdg-sticky-column");
+        if (column.Sticky == StickyPosition.Start) classes.Add("gdg-sticky-start");
+        if (column.Sticky == StickyPosition.End) classes.Add("gdg-sticky-end");
+        return string.Join(" ", classes);
+    }
+
+    [JSInvokable]
+    public Task SetColumnWidth(string columnName, int width)
+    {
+        var column = _orderedColumns.FirstOrDefault(c => c.ColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase));
+        if (column is null || !column.Resizable) return Task.CompletedTask;
+        var min = Math.Max(40, column.MinWidth);
+        var max = Math.Max(min, column.MaxWidth is > 0 ? column.MaxWidth.Value : int.MaxValue);
+        _columnWidths[columnName] = Math.Clamp(width, min, max);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task SetColumnWidths(Dictionary<string, int> widths)
+    {
+        foreach (var (columnName, width) in widths)
+        {
+            var column = _orderedColumns.FirstOrDefault(c =>
+                c.ColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase));
+            if (column is null || !column.Resizable) continue;
+
+            var min = Math.Max(40, column.MinWidth);
+            var max = column.MaxWidth is > 0 ? column.MaxWidth.Value : int.MaxValue;
+            _columnWidths[columnName] = Math.Clamp(width, min, max);
+        }
+
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task AutoFitColumnsAsync()
+    {
+        if (!Options.EnableAutoFit || _dragModule is null) return;
+        await _dragModule.InvokeVoidAsync("autoFitColumns", _gridRoot, _dotNetReference);
+    }
+
+    private async Task RefreshGridLayoutAsync()
+    {
+        if (_dragModule is null) return;
+        await _dragModule.InvokeVoidAsync("refreshGridLayout", _gridRoot);
+    }
 
     private string? EffectiveSettingsStorageKey =>
         !string.IsNullOrWhiteSpace(SettingsStorageKey) ? SettingsStorageKey : VisibilityStorageKey;
@@ -123,12 +183,18 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (!firstRender)
+        {
+            await RefreshGridLayoutAsync();
+            return;
+        }
 
         try
         {
             _dragModule = await JS.InvokeAsync<IJSObjectReference>("import", JavaScriptModulePath);
+            _dotNetReference = DotNetObjectReference.Create(this);
             await _dragModule.InvokeVoidAsync("enableColumnDragDrop", _gridRoot);
+            await _dragModule.InvokeVoidAsync("enableColumnResizing", _gridRoot, _dotNetReference);
         }
         catch (InvalidOperationException)
         {
@@ -137,6 +203,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
         await RestoreSettingsAsync();
         await ReloadAsync();
+        await RefreshGridLayoutAsync();
     }
 
     private async Task RestoreSettingsAsync()
@@ -253,6 +320,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         var classes = new List<string>();
         if (_draggedHeaderColumn == column.ColumnName) classes.Add("gdg-header-dragging");
         if (_dragOverHeaderColumn == column.ColumnName) classes.Add("gdg-header-drag-over");
+        classes.AddRange(GetColumnClass(column).Split(" ", StringSplitOptions.RemoveEmptyEntries));
         return string.Join(" ", classes);
     }
 
@@ -671,6 +739,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             try
             {
                 await _dragModule.InvokeVoidAsync("disableColumnDragDrop", _gridRoot);
+                await _dragModule.InvokeVoidAsync("disableColumnResizing", _gridRoot);
                 await _dragModule.DisposeAsync();
             }
             catch (JSDisconnectedException)
@@ -678,6 +747,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                 // The Blazor Server circuit may already be disconnected.
             }
         }
+
+        _dotNetReference?.Dispose();
 
         if (_storageModule is not null)
         {

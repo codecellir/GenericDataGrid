@@ -22,4 +22,7 @@ public sealed class GridOptions
     /// Accepts any valid CSS color value. Defaults to a light blue.
     /// </summary>
     public string SelectedRowColor { get; set; } = "#E3F2FD";
+
+    /// <summary>Shows the Auto Fit Columns action in the toolbar.</summary>
+    public bool EnableAutoFit { get; set; } = true;
 }
