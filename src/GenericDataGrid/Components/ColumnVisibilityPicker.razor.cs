@@ -13,6 +13,8 @@ public partial class ColumnVisibilityPicker<TItem>
 
     private bool _isOpen;
     private string _columnSearch = string.Empty;
+    private string? _draggedColumnName;
+    private string? _dragOverColumnName;
 
     private IEnumerable<GridColumn<TItem>> HideableColumns => Columns.Where(c => c.Hideable);
 
@@ -23,6 +25,58 @@ public partial class ColumnVisibilityPicker<TItem>
                                  || c.ColumnName.Contains(_columnSearch.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private void ColumnSearchChanged(string? value) => _columnSearch = value ?? string.Empty;
+
+    private string GetColumnItemClass(GridColumn<TItem> column)
+    {
+        var classes = new List<string> { "column-picker-item" };
+        if (_draggedColumnName == column.ColumnName) classes.Add("column-picker-item-dragging");
+        if (_dragOverColumnName == column.ColumnName) classes.Add("column-picker-item-drag-over");
+        return string.Join(" ", classes);
+    }
+
+    private void StartColumnDrag(GridColumn<TItem> column)
+    {
+        if (column.Reorderable) _draggedColumnName = column.ColumnName;
+    }
+
+    private void SetDragOver(GridColumn<TItem> column)
+    {
+        if (_draggedColumnName is not null && column.Reorderable)
+            _dragOverColumnName = column.ColumnName;
+    }
+
+    private void ClearDragOver(GridColumn<TItem> column)
+    {
+        if (_dragOverColumnName == column.ColumnName) _dragOverColumnName = null;
+    }
+
+    private async Task DropColumn(GridColumn<TItem> targetColumn)
+    {
+        var sourceName = _draggedColumnName;
+        EndColumnDrag();
+
+        if (sourceName is null || !targetColumn.Reorderable || sourceName == targetColumn.ColumnName)
+            return;
+
+        var movable = Columns.Where(x => x.Reorderable).Select(x => x.ColumnName).ToList();
+        var sourceIndex = movable.FindIndex(x => x == sourceName);
+        var targetIndex = movable.FindIndex(x => x == targetColumn.ColumnName);
+        if (sourceIndex < 0 || targetIndex < 0) return;
+
+        var moved = movable[sourceIndex];
+        movable.RemoveAt(sourceIndex);
+        movable.Insert(targetIndex, moved);
+
+        var position = 0;
+        var order = Columns.Select(x => x.Reorderable ? movable[position++] : x.ColumnName).ToList();
+        await ColumnOrderChanged.InvokeAsync(order);
+    }
+
+    private void EndColumnDrag()
+    {
+        _draggedColumnName = null;
+        _dragOverColumnName = null;
+    }
 
     private int GetColumnIndex(GridColumn<TItem> column)
     {
