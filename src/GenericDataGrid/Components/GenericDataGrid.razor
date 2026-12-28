@@ -1,6 +1,7 @@
 @typeparam TItem
 
-<MudPaper @ref="_gridRoot" Outlined="true" Elevation="0" Class="gdg-root"
+<div @ref="_gridRoot">
+<MudPaper Outlined="true" Elevation="0" Class="gdg-root"
           Style="@($"--gdg-selected-row-color: {EffectiveSelectedRowColor};")">
     <MudTable T="TItem" Items="@_items" Dense="@(Dense || Compact)" Class="@(Compact ? "gdg-compact" : null)" Hover="true" Bordered="true" Striped="true"
               Loading="@_loading" FixedHeader="true" Height="@Height" Breakpoint="Breakpoint.None"
@@ -139,6 +140,7 @@
         <MudAlert Severity="Severity.Error" Class="ma-2">@_error</MudAlert>
     }
 </MudPaper>
+</div>
 
 <style>
     .gdg-root .mud-table-toolbar {
