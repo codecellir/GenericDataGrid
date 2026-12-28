@@ -91,7 +91,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     }
 
     [JSInvokable]
-    public Task SetColumnWidths(Dictionary<string, int> widths)
+    public async Task SetColumnWidths(Dictionary<string, int> widths)
     {
         foreach (var (columnName, width) in widths)
         {
