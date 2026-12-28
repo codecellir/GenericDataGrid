@@ -51,6 +51,25 @@ new GridColumn<Product>
 - Row click callback with selected-row highlighting and configurable background color
 - Optional multi-row selection with selection checkboxes and a selected-items callback
 
+## Quick filter, fullscreen and refresh indicator
+
+These toolbar and cell actions are enabled by default and can be disabled independently through `GridOptions`:
+
+- **Quick Filter:** shows a subtle filter action beside filterable cell values. String and EnumString values use `Contains`; other filter types use `Equals`. The value comes from the column's `ValueSelector`, so provide a value compatible with the server-side filter implementation. Applying a quick filter replaces the active filter for that column and returns to page 1.
+- **Fullscreen:** expands the grid host to the browser fullscreen area. The toolbar icon reflects the current state, including when the user exits with Escape.
+- **Refresh Indicator:** displays the local time of the last successful data load. Failed requests do not update the timestamp. The existing pagination refresh action remains available.
+
+```razor
+<GenericDataGrid TItem="Product"
+                 Columns="_columns"
+                 LoadData="LoadData"
+                 Options="@(new GridOptions {
+                     EnableQuickFilter = true,
+                     EnableFullscreen = true,
+                     EnableRefreshIndicator = true
+                 })" />
+```
+
 ## Selected row color
 
 ## Multi-select
@@ -94,6 +113,9 @@ The selected-row color is a component configuration value; it is not included in
 - Optional MudTable virtualization with configurable row size and overscan
 - Optional persistence of column visibility, column order and page size
 - Optional Excel export (disabled by default), enabled through GridOptions
+- One-click quick filters on filterable cell values (`EnableQuickFilter`)
+- Browser fullscreen mode with Escape-key support (`EnableFullscreen`)
+- Last successful data-load time in the toolbar (`EnableRefreshIndicator`)
 
 ## Column-level search
 
@@ -306,4 +328,4 @@ Provide a typed `RowActions` template to render per-row buttons or menus. The ac
 </GenericDataGrid>
 ```
 
-Column widths changed by the user are kept in the component's current session. They are intentionally not added to the existing localStorage settings, which continue to persist only column visibility/order and page size.
+Column widths changed by the user, including Auto Fit results, are persisted with the other layout settings when `SettingsStorageKey` (or the backward-compatible `VisibilityStorageKey`) is provided.
