@@ -192,9 +192,10 @@ export async function autoFitColumns(root, dotNetReference) {
             const name = header.dataset.columnName;
             if (!name) continue;
 
+            const isIndexColumn = name === "__gdg_index";
             const handle = header.querySelector(".gdg-resize-handle");
-            const min = handle ? Math.max(40, Number(handle.dataset.minWidth || 60)) : 40;
-            const max = handle ? Math.max(min, Number(handle.dataset.maxWidth || 2147483647)) : 2147483647;
+            const min = isIndexColumn ? 40 : handle ? Math.max(40, Number(handle.dataset.minWidth || 60)) : 40;
+            const max = isIndexColumn ? 72 : handle ? Math.max(min, Number(handle.dataset.maxWidth || 2147483647)) : 2147483647;
             const cells = getColumnCells(root, name);
             const contentWidth = Math.max(
                 0,
