@@ -78,7 +78,14 @@
                                   Row="true"
                                   AlignItems="AlignItems.Center"
                                   Justify="Justify.SpaceBetween"
-                                  Class="column-picker-item">
+                                  Class="@GetColumnItemClass(column)"
+                                  draggable="@column.Reorderable"
+                                  @ondragstart="@(() => StartColumnDrag(column))"
+                                  @ondragover:preventDefault
+                                  @ondragenter="@(() => SetDragOver(column))"
+                                  @ondragleave="@(() => ClearDragOver(column))"
+                                  @ondrop="@(() => DropColumn(column))"
+                                  @ondragend="EndColumnDrag">
                             <MudCheckBox T="bool"
                                          Value="@IsVisible(column)"
                                          ValueChanged="@((bool value) => OnColumnCheckedChanged(column.ColumnName, value))"
@@ -90,6 +97,12 @@
                             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0" Class="column-picker-actions">
                                 @if (column.Reorderable)
                                 {
+                                    <MudTooltip Text="برای جابجایی بکشید">
+                                        <MudIcon Icon="@Icons.Material.Filled.DragIndicator"
+                                                 Size="Size.Small"
+                                                 Color="Color.Default"
+                                                 Class="column-picker-drag-handle" />
+                                    </MudTooltip>
                                     <MudTooltip Text="انتقال به بالا">
                                         <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp"
                                                        Size="Size.Small"
@@ -121,7 +134,7 @@
                     }
                 </MudStack>
                 <MudText Typo="Typo.caption" Color="Color.Default" Class="column-picker-hint">
-                    برای تغییر ترتیب ستون‌ها از فلش‌ها استفاده کنید. تنظیمات پس از تغییر ذخیره می‌شوند.
+                    برای جابجایی، ستون را با دستگیره بکشید یا از فلش‌ها استفاده کنید. تنظیمات پس از تغییر ذخیره می‌شوند.
                 </MudText>
             </MudStack>
         </MudPaper>
@@ -222,6 +235,21 @@
     .column-picker-item:hover {
         background: var(--mud-palette-action-default-hover);
     }
+
+    .column-picker-item[draggable="true"] { cursor: grab; }
+    .column-picker-item[draggable="true"]:active { cursor: grabbing; }
+    .column-picker-item-dragging { opacity: .45; }
+    .column-picker-item-drag-over {
+        outline: 1px dashed var(--mud-palette-primary);
+        outline-offset: -2px;
+        background: var(--mud-palette-action-default-hover);
+    }
+    .column-picker-drag-handle {
+        margin-inline: 3px;
+        cursor: grab;
+        opacity: .7;
+    }
+    .column-picker-item:hover .column-picker-drag-handle { opacity: 1; }
 
     .column-picker-item .mud-checkbox {
         flex: 1;
