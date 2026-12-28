@@ -115,7 +115,8 @@ export function enableColumnResizing(root, dotNetReference) {
 
     const onPointerMove = event => {
         if (!activeResize) return;
-        const isRtl = getComputedStyle(root).direction === "rtl";\n        const delta = isRtl ? activeResize.startX - event.clientX : event.clientX - activeResize.startX;
+        const isRtl = getComputedStyle(root).direction === "rtl";
+        const delta = isRtl ? activeResize.startX - event.clientX : event.clientX - activeResize.startX;
         activeResize.width = Math.round(Math.min(activeResize.max,
             Math.max(activeResize.min, activeResize.startWidth + delta)));
         applyColumnWidth(root, activeResize.columnName, activeResize.width);
