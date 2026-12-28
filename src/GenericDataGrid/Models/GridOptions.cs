@@ -25,4 +25,13 @@ public sealed class GridOptions
 
     /// <summary>Shows the Auto Fit Columns action in the toolbar.</summary>
     public bool EnableAutoFit { get; set; } = true;
+
+    /// <summary>Shows a quick-filter action beside filterable cell values.</summary>
+    public bool EnableQuickFilter { get; set; } = true;
+
+    /// <summary>Shows the fullscreen toggle in the grid toolbar.</summary>
+    public bool EnableFullscreen { get; set; } = true;
+
+    /// <summary>Shows the last successful data refresh time.</summary>
+    public bool EnableRefreshIndicator { get; set; } = true;
 }
