@@ -12,7 +12,15 @@
                      LoadData="LoadData"
                      RowClick="OnRowClick"
                      SettingsStorageKey="products-grid-settings"
-                     Options="@(new GridOptions { EnableExcelExport = true, EnableMultiSelect = true, EnableAutoFit = true, EnableQuickFilter = true, EnableFullscreen = true, EnableRefreshIndicator = true })"
+                     Options="@(new GridOptions
+                     {
+                         EnableExcelExport = true,
+                         EnableMultiSelect = true,
+                         EnableAutoFit = true,
+                         EnableQuickFilter = true,
+                         EnableFullscreen = true,
+                         EnableRefreshIndicator = true
+                     })"
                      SelectedItemsChanged="OnSelectedItemsChanged"
                      Virtualize="true"
                      Compact="true"
