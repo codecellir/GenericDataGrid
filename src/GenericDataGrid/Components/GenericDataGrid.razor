@@ -73,7 +73,7 @@
             {
                 <MudTh Style="@($"width:{column.Width}")" Class="@GetHeaderClass(column)" draggable="@(column.Reorderable ? "true" : "false")" data-column-name="@column.ColumnName"
                        @ondragstart="() => StartHeaderDrag(column)" @ondragover:preventDefault @ondragenter="() => SetHeaderDragOver(column)"
-                       @ondragleave="() => ClearHeaderDragOver(column)" @ondrop="() => DropHeaderColumnAsync(column)" @ondragend="EndHeaderDrag">
+                       @ondrop="() => DropHeaderColumnAsync(column)" @ondragend="EndHeaderDrag">
                     <SortableGridHeader Title="@column.Title" ColumnName="@column.ColumnName"
                                         Sortable="@column.Sortable" UseFilter="@column.UseFilter"
                                         FilterType="@column.FilterType" EnumType="@column.EnumType"
@@ -181,7 +181,7 @@
     .gdg-root .mud-table-head th[draggable="true"] { cursor: grab; }
     .gdg-root .mud-table-head th[draggable="true"]:active { cursor: grabbing; }
     .gdg-root .mud-table-head th.gdg-header-dragging { opacity: .45; }
-    .gdg-root .mud-table-head th.gdg-header-drag-over { box-shadow: inset 0 -3px 0 var(--mud-palette-primary); background: var(--mud-palette-action-default-hover); }
+    .gdg-root .mud-table-head th.gdg-header-drag-over { box-shadow: inset 0 0 0 2px var(--mud-palette-primary); background: var(--mud-palette-action-default-hover); position: relative; z-index: 1; }
 
     .gdg-root .mud-table-body tr.gdg-selected-row > td.mud-table-cell {
         background-color: var(--gdg-selected-row-color) !important;
