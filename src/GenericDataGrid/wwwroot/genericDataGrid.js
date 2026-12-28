@@ -151,23 +151,67 @@ export function disableColumnResizing(root) {
 
 export async function autoFitColumns(root, dotNetReference) {
     if (!root || !dotNetReference) return;
-    const headers = [...root.querySelectorAll("thead th[data-column-name]")].filter(header => header.querySelector(".gdg-resize-handle"));
+
+    const headers = [...root.querySelectorAll("thead th[data-column-name]")]
+        .filter(header => header.querySelector(".gdg-resize-handle"));
+    if (!headers.length) return;
+
+    // Measure a clean copy of the table. The live cells may already have
+    // explicit widths from a previous resize/auto-fit, so measuring them
+    // directly makes every subsequent auto-fit wider than the previous one.
+    const sourceTable = headers[0].closest("table");
+    if (!sourceTable) return;
+
+    const measurementHost = document.createElement("div");
+    measurementHost.style.cssText = [
+        "position:fixed",
+        "left:-100000px",
+        "top:0",
+        "visibility:hidden",
+        "pointer-events:none",
+        "width:max-content",
+        "height:auto",
+        "overflow:visible"
+    ].join(";");
+
+    const measurementTable = sourceTable.cloneNode(true);
+    measurementTable.style.width = "max-content";
+    measurementTable.style.minWidth = "0";
+    measurementTable.style.maxWidth = "none";
+    measurementTable.style.tableLayout = "auto";
+
+    // Remove widths previously applied by resizing or auto-fit, including
+    // widths on col elements, so intrinsic content determines the result.
+    measurementTable.querySelectorAll("th, td, col").forEach(element => {
+        element.style.removeProperty("width");
+        element.style.removeProperty("min-width");
+        element.style.removeProperty("max-width");
+        element.removeAttribute("width");
+    });
+
+    measurementHost.appendChild(measurementTable);
+    document.body.appendChild(measurementHost);
+
     const widths = {};
+    try {
+        for (const header of headers) {
+            const name = header.dataset.columnName;
+            if (!name) continue;
 
-    for (const header of headers) {
-        const name = header.dataset.columnName;
-        if (!name) continue;
+            const handle = header.querySelector(".gdg-resize-handle");
+            const min = Math.max(40, Number(handle?.dataset.minWidth || 60));
+            const max = Math.max(min, Number(handle?.dataset.maxWidth || 2147483647));
+            const measuredCells = [...measurementTable.querySelectorAll("[data-column-name]")]
+                .filter(cell => cell.dataset.columnName === name);
+            const contentWidth = Math.max(
+                0,
+                ...measuredCells.map(cell => cell.getBoundingClientRect().width)
+            );
 
-        const handle = header.querySelector(".gdg-resize-handle");
-        const min = Math.max(40, Number(handle?.dataset.minWidth || 60));
-        const max = Math.max(min, Number(handle?.dataset.maxWidth || 2147483647));
-        const cells = getColumnCells(root, name);
-        const contentWidth = Math.max(
-            header.scrollWidth,
-            ...cells.filter(cell => cell !== header).map(cell => cell.scrollWidth),
-            0
-        );
-        widths[name] = Math.round(Math.min(max, Math.max(min, contentWidth + 28)));
+            widths[name] = Math.round(Math.min(max, Math.max(min, contentWidth + 28)));
+        }
+    } finally {
+        measurementHost.remove();
     }
 
     for (const [name, width] of Object.entries(widths))
