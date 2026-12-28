@@ -134,7 +134,7 @@
                                 @column.ValueSelector?.Invoke(context)
                             }
                         </div>
-                        @if (Options.EnableQuickFilter && column.UseFilter && column.ValueSelector is not null)
+                        @if (Options.EnableQuickFilter && column.UseFilter && (column.FilterValueSelector ?? column.ValueSelector) is not null)
                         {
                             <MudTooltip Text="فیلتر سریع بر اساس این مقدار">
                                 <MudIconButton Icon="@Icons.Material.Filled.FilterAlt"
