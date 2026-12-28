@@ -79,14 +79,15 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     }
 
     [JSInvokable]
-    public Task SetColumnWidth(string columnName, int width)
+    public async Task SetColumnWidth(string columnName, int width)
     {
         var column = _orderedColumns.FirstOrDefault(c => c.ColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase));
-        if (column is null || !column.Resizable) return Task.CompletedTask;
+        if (column is null || !column.Resizable) return;
         var min = Math.Max(40, column.MinWidth);
         var max = Math.Max(min, column.MaxWidth is > 0 ? column.MaxWidth.Value : int.MaxValue);
         _columnWidths[columnName] = Math.Clamp(width, min, max);
-        return InvokeAsync(StateHasChanged);
+        await PersistSettingsAsync();
+        await InvokeAsync(StateHasChanged);
     }
 
     [JSInvokable]
@@ -104,7 +105,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             _columnWidths[columnName] = Math.Clamp(width, min, max);
         }
 
-        return InvokeAsync(StateHasChanged);
+        await PersistSettingsAsync();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task AutoFitColumnsAsync()
@@ -163,6 +165,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         public List<string>? VisibleColumns { get; set; }
         public List<string>? ColumnOrder { get; set; }
         public int? PageSize { get; set; }
+        public Dictionary<string, int>? ColumnWidths { get; set; }
     }
 
     protected override void OnParametersSet()
@@ -239,6 +242,22 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
                         if (settings.PageSize is > 0)
                             _request.Pagination = _request.Pagination with { PageSize = settings.PageSize.Value };
 
+                        if (settings.ColumnWidths is not null)
+                        {
+                            foreach (var (columnName, width) in settings.ColumnWidths)
+                            {
+                                var column = _orderedColumns.FirstOrDefault(c =>
+                                    c.ColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase));
+                                if (column is null || width <= 0) continue;
+
+                                var min = column.Resizable ? Math.Max(40, column.MinWidth) : 40;
+                                var max = column.Resizable && column.MaxWidth is > 0
+                                    ? Math.Max(min, column.MaxWidth.Value)
+                                    : int.MaxValue;
+                                _columnWidths[column.ColumnName] = Math.Clamp(width, min, max);
+                            }
+                        }
+
                     }
                 }
             }
@@ -278,6 +297,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             VisibleColumns = _visibleColumns.ToList(),
             ColumnOrder = _orderedColumns.Select(c => c.ColumnName).ToList(),
             PageSize = _request.Pagination.PageSize,
+            ColumnWidths = new Dictionary<string, int>(_columnWidths, StringComparer.OrdinalIgnoreCase),
         };
 
         var json = JsonSerializer.Serialize(settings);
