@@ -5,6 +5,14 @@
               Elevation="0"
               Class="gdg-root"
               Style="@($"--gdg-selected-row-color: {EffectiveSelectedRowColor};")">
+        @if (_loading && _items.Count > 0)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        @if (_error is not null && _items.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="ma-2">@_error</MudAlert>
+        }
         <MudTable T="TItem"
                   Items="@_items"
                   Dense="@(Dense || Compact)"
@@ -13,7 +21,7 @@
                   Hover="@Hover"
                   Bordered="@Bordered"
                   Striped="@Striped"
-                  Loading="@_loading"
+                  Loading="@(_loading && _items.Count == 0)"
                   FixedHeader="@FixedHeader"
                   Height="@Height"
                   Breakpoint="Breakpoint.None"
