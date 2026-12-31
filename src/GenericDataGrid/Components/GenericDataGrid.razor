@@ -152,15 +152,17 @@
                             </div>
                             @if (Options.EnableQuickFilter && column.UseFilter && (column.FilterValueSelector ?? column.ValueSelector) is not null)
                             {
-                                <span @onclick:stopPropagation="true">
-                                    <MudTooltip Text="فیلتر سریع بر اساس این مقدار">
-                                        <MudIconButton Icon="@Icons.Material.Filled.FilterAlt"
-                                                       Size="Size.Small" Color="Color.Default"
-                                                       Class="gdg-quick-filter-button"
-                                                       Disabled="@_loading"
-                                                       OnClick="@(() => QuickFilterAsync(column, context))" />
-                                    </MudTooltip>
-                                </span>
+                                <button type="button"
+                                        class="gdg-quick-filter-button"
+                                        title="فیلتر سریع بر اساس این مقدار"
+                                        aria-label="فیلتر سریع بر اساس این مقدار"
+                                        disabled="@_loading"
+                                        @onclick:stopPropagation="true"
+                                        @onclick="() => QuickFilterAsync(column, context)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                        <path d="M3 4h18l-7.2 8.3V19l-3.6 1v-7.7L3 4z" />
+                                    </svg>
+                                </button>
                             }
                         </div>
                     </MudTd>
@@ -297,17 +299,48 @@
     }
 
     .gdg-quick-filter-button {
-        flex: 0 0 auto;
-        opacity: .18;
-        transition: opacity .15s ease;
+        display: inline-flex;
+        flex: 0 0 26px;
+        align-items: center;
+        justify-content: center;
         width: 26px;
         height: 26px;
+        padding: 5px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--mud-palette-text-secondary);
+        opacity: .18;
+        cursor: pointer;
+        transition: opacity .15s ease, background-color .15s ease, color .15s ease;
     }
 
-        .gdg-root .mud-table-row:hover .gdg-quick-filter-button,
-        .gdg-quick-filter-button:focus-visible {
-            opacity: 1;
-        }
+    .gdg-quick-filter-button svg {
+        display: block;
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+    }
+
+    .gdg-root .mud-table-row:hover .gdg-quick-filter-button,
+    .gdg-quick-filter-button:focus-visible {
+        opacity: 1;
+    }
+
+    .gdg-quick-filter-button:hover:not(:disabled) {
+        color: var(--mud-palette-primary);
+        background: var(--mud-palette-action-default-hover);
+    }
+
+    .gdg-quick-filter-button:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: 1px;
+    }
+
+    .gdg-quick-filter-button:disabled {
+        cursor: default;
+        opacity: .12;
+    }
 
     .gdg-grid-host:fullscreen {
         box-sizing: border-box;
