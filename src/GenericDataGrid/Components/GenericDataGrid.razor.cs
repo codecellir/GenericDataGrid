@@ -106,10 +106,25 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         return style;
     }
 
-    private string GetIndexColumnStyle() =>
-        _columnWidths.TryGetValue(IndexColumnName, out var width)
-            ? $"width:{width}px;min-width:{width}px"
+    private int? _cachedIndexWidth;
+    private string _cachedIndexStyle = "width:52px;min-width:52px";
+
+    private string GetIndexColumnStyle()
+    {
+        int? width = _columnWidths.TryGetValue(IndexColumnName, out var configuredWidth)
+            ? configuredWidth
+            : null;
+
+        if (_cachedIndexWidth == width)
+            return _cachedIndexStyle;
+
+        _cachedIndexWidth = width;
+        _cachedIndexStyle = width.HasValue
+            ? $"width:{width.Value}px;min-width:{width.Value}px"
             : "width:52px;min-width:52px";
+
+        return _cachedIndexStyle;
+    }
 
     private void RefreshVisibleColumns() =>
         _visibleOrderedColumns = _orderedColumns
@@ -292,12 +307,11 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             _visibleColumns = Columns.Where(c => !c.Hideable || c.Visible).Select(c => c.ColumnName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             _visibilityInitialized = true;
+            RefreshVisibleColumns();
         }
 
         if (_request.Pagination.PageSize <= 0)
             _request = new GridRequest { Pagination = new(1, InitialPageSize, "") };
-
-        RefreshVisibleColumns();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
