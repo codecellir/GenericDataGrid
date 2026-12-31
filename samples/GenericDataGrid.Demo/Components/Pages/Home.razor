@@ -24,7 +24,9 @@
                      SelectedItemsChanged="OnSelectedItemsChanged"
                      Virtualize="true"
                      Compact="true"
+                     OverscanCount="20"
                      InitialPageSize="100"
+                     PageSizes="@(new int[] { 10, 25, 50, 100, 250 })"
                      Height="500px">
         <RowActions Context="product">
             <MudTooltip Text="نمایش محصول">
@@ -70,7 +72,7 @@
                   $"&filters={Uri.EscapeDataString(filterString)}" +
                   $"&columnSearches={Uri.EscapeDataString(columnSearchString)}";
 
-       // throw new Exception("Server Error");
+        // throw new Exception("Server Error");
 
         return await Http.GetFromJsonAsync<GridResult<Product>>(Navigation.ToAbsoluteUri(url)) ?? new GridResult<Product>();
     }

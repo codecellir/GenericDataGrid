@@ -33,7 +33,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter] public bool Compact { get; set; }
     [Parameter] public bool Virtualize { get; set; }
     //[Parameter] public float ItemSize { get; set; }
-    //[Parameter] public int OverscanCount { get; set; } = 3;
+    [Parameter] public int OverscanCount { get; set; } = 3;
     [Parameter] public string? ContainerClass { get; set; }
     [Parameter] public string? Height { get; set; }
     [Parameter] public int InitialPageSize { get; set; } = 10;

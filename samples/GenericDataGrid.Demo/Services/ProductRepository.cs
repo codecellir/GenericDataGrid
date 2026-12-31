@@ -5,7 +5,7 @@ namespace GenericDataGrid.Demo.Services;
 
 public sealed class ProductRepository
 {
-    private readonly List<Product> _data = Enumerable.Range(1, 150).Select(i => new Product
+    private readonly List<Product> _data = Enumerable.Range(1, 5000).Select(i => new Product
     {
         Id = i, Name = $"Product {i:000}", Category = new[] { "Hardware", "Office", "Electronics", "Home" }[(i - 1) % 4],
         Price = 1250 + i * 37.5m, Stock = i * 7 % 83, Active = i % 5 != 0, Status = (ProductStatus)((i - 1) % 3),
