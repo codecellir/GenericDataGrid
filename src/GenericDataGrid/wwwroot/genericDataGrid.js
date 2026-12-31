@@ -212,13 +212,48 @@ export function disableColumnResizing(root) {
     resizeHandlers.delete(root);
 }
 
+function buildColumnCellMap(root) {
+    const cellsByColumn = new Map();
+
+    for (const element of root.querySelectorAll("[data-column-name]:not(.gdg-resize-handle)")) {
+        const name = element.dataset.columnName;
+        if (!name) continue;
+
+        let cells = cellsByColumn.get(name);
+        if (!cells) {
+            cells = [];
+            cellsByColumn.set(name, cells);
+        }
+
+        cells.push(element);
+    }
+
+    return cellsByColumn;
+}
+
+function createMeasurementClone(cell, host) {
+    const clone = cell.cloneNode(true);
+    clone.querySelectorAll(".gdg-resize-handle").forEach(handle => handle.remove());
+    clone.style.setProperty("display", "inline-block", "important");
+    clone.style.setProperty("position", "static", "important");
+    clone.style.setProperty("box-sizing", "border-box", "important");
+    clone.style.setProperty("width", "max-content", "important");
+    clone.style.setProperty("min-width", "0", "important");
+    clone.style.setProperty("max-width", "none", "important");
+    clone.style.setProperty("white-space", "nowrap", "important");
+    clone.style.setProperty("overflow", "visible", "important");
+    host.appendChild(clone);
+    return clone;
+}
+
 export async function autoFitColumns(root, dotNetReference) {
     if (!root || !dotNetReference) return;
 
-    // Auto-fit every data column; Resizable only controls manual drag resizing.
+    // Read the table DOM once and reuse the grouped cells for every column.
     const headers = [...root.querySelectorAll("thead th[data-column-name]")];
     if (!headers.length) return;
 
+    const cellsByColumn = buildColumnCellMap(root);
     const measurementHost = document.createElement("div");
     measurementHost.style.cssText = [
         "position:fixed",
@@ -232,24 +267,9 @@ export async function autoFitColumns(root, dotNetReference) {
     ].join(";");
     document.body.appendChild(measurementHost);
 
-    const measureIntrinsicWidth = cell => {
-        const clone = cell.cloneNode(true);
-        clone.querySelectorAll(".gdg-resize-handle").forEach(handle => handle.remove());
-        clone.style.setProperty("display", "inline-block", "important");
-        clone.style.setProperty("position", "static", "important");
-        clone.style.setProperty("box-sizing", "border-box", "important");
-        clone.style.setProperty("width", "max-content", "important");
-        clone.style.setProperty("min-width", "0", "important");
-        clone.style.setProperty("max-width", "none", "important");
-        clone.style.setProperty("white-space", "nowrap", "important");
-        clone.style.setProperty("overflow", "visible", "important");
-        measurementHost.appendChild(clone);
-        const width = Math.max(clone.getBoundingClientRect().width, clone.scrollWidth);
-        clone.remove();
-        return width;
-    };
+    const measurementEntries = [];
+    const columnLimits = new Map();
 
-    const widths = {};
     try {
         for (const header of headers) {
             const name = header.dataset.columnName;
@@ -259,26 +279,47 @@ export async function autoFitColumns(root, dotNetReference) {
             const handle = header.querySelector(".gdg-resize-handle");
             const min = isIndexColumn ? 40 : handle ? Math.max(40, Number(handle.dataset.minWidth || 60)) : 40;
             const max = isIndexColumn ? 72 : handle ? Math.max(min, Number(handle.dataset.maxWidth || 2147483647)) : 2147483647;
-            const cells = getColumnCells(root, name);
-            const contentWidth = Math.max(
-                0,
-                measureIntrinsicWidth(header),
-                ...cells.filter(cell => cell !== header).map(measureIntrinsicWidth)
-            );
+            columnLimits.set(name, { min, max });
 
-            // Keep only a small allowance for the resize grip; cell padding
-            // is already included in the measured border-box width.
-            widths[name] = Math.round(Math.min(max, Math.max(min, contentWidth + 8)));
+            const cells = cellsByColumn.get(name) || [];
+            const sourceElements = [header, ...cells.filter(cell => cell !== header)];
+
+            for (const element of sourceElements) {
+                measurementEntries.push({
+                    columnName: name,
+                    clone: createMeasurementClone(element, measurementHost)
+                });
+            }
         }
+
+        // All clones are inserted before any geometry reads, avoiding a layout
+        // flush for every individual cell.
+        const measuredWidths = new Map();
+        for (const entry of measurementEntries) {
+            const clone = entry.clone;
+            const width = Math.max(clone.getBoundingClientRect().width, clone.scrollWidth);
+            const current = measuredWidths.get(entry.columnName) || 0;
+            if (width > current)
+                measuredWidths.set(entry.columnName, width);
+        }
+
+        const widths = {};
+        for (const [name, contentWidth] of measuredWidths) {
+            const limits = columnLimits.get(name);
+            if (!limits) continue;
+            widths[name] = Math.round(Math.min(
+                limits.max,
+                Math.max(limits.min, contentWidth + 8)
+            ));
+        }
+
+        for (const [name, width] of Object.entries(widths))
+            applyColumnWidth(cellsByColumn.get(name) || [], width);
+
+        await dotNetReference.invokeMethodAsync("SetColumnWidths", widths);
+    } catch (error) {
+        console.error("Unable to auto-fit grid columns.", error);
     } finally {
         measurementHost.remove();
     }
-
-    for (const [name, width] of Object.entries(widths))
-        applyColumnWidth(getColumnCells(root, name), width);
-
-    try {
-        await dotNetReference.invokeMethodAsync("SetColumnWidths", widths);
-    } catch { /* The component may have been disposed during auto fit. */ }
 }
-
