@@ -126,10 +126,48 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         return _cachedIndexStyle;
     }
 
-    private void RefreshVisibleColumns() =>
-        _visibleOrderedColumns = _orderedColumns
-            .Where(column => !column.Hideable || _visibleColumns.Contains(column.ColumnName))
-            .ToArray();
+    private void RefreshVisibleColumns()
+    {
+        var visibleCount = 0;
+        foreach (var column in _orderedColumns)
+        {
+            if (!column.Hideable || _visibleColumns.Contains(column.ColumnName))
+                visibleCount++;
+        }
+
+        if (_visibleOrderedColumns.Count == visibleCount)
+        {
+            var currentIndex = 0;
+            var unchanged = true;
+
+            foreach (var column in _orderedColumns)
+            {
+                if (column.Hideable && !_visibleColumns.Contains(column.ColumnName))
+                    continue;
+
+                if (!ReferenceEquals(_visibleOrderedColumns[currentIndex], column))
+                {
+                    unchanged = false;
+                    break;
+                }
+
+                currentIndex++;
+            }
+
+            if (unchanged)
+                return;
+        }
+
+        var visibleColumns = new GridColumn<TItem>[visibleCount];
+        var index = 0;
+        foreach (var column in _orderedColumns)
+        {
+            if (!column.Hideable || _visibleColumns.Contains(column.ColumnName))
+                visibleColumns[index++] = column;
+        }
+
+        _visibleOrderedColumns = visibleColumns;
+    }
 
     private void RebuildRowIndexes()
     {
@@ -312,6 +350,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
         if (_request.Pagination.PageSize <= 0)
             _request = new GridRequest { Pagination = new(1, InitialPageSize, "") };
+
+        RefreshVisibleColumns();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
