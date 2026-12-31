@@ -112,8 +112,8 @@ function getColumnCells(root, columnName) {
         .filter(element => element.dataset.columnName === columnName);
 }
 
-function applyColumnWidth(root, columnName, width) {
-    for (const element of getColumnCells(root, columnName)) {
+function applyColumnWidth(elements, width) {
+    for (const element of elements) {
         element.style.width = width + "px";
         element.style.minWidth = width + "px";
         element.style.maxWidth = width + "px";
@@ -124,6 +124,13 @@ export function enableColumnResizing(root, dotNetReference) {
     if (!root || resizeHandlers.has(root)) return;
 
     let activeResize = null;
+    let resizeFrame = 0;
+
+    const applyPendingResize = () => {
+        resizeFrame = 0;
+        if (activeResize)
+            applyColumnWidth(activeResize.cells, activeResize.width);
+    };
 
     const onPointerDown = event => {
         const handle = event.target.closest(".gdg-resize-handle");
@@ -136,13 +143,15 @@ export function enableColumnResizing(root, dotNetReference) {
         const columnName = handle.dataset.columnName;
         if (!header || !columnName) return;
 
+        const startWidth = header.getBoundingClientRect().width;
         activeResize = {
             columnName,
+            cells: getColumnCells(root, columnName),
             startX: event.clientX,
-            startWidth: header.getBoundingClientRect().width,
+            startWidth,
             min: Math.max(40, Number(handle.dataset.minWidth || 60)),
             max: Math.max(Math.max(40, Number(handle.dataset.minWidth || 60)), Number(handle.dataset.maxWidth || 2147483647)),
-            width: header.getBoundingClientRect().width
+            width: startWidth
         };
 
         document.body.classList.add("gdg-column-resizing");
@@ -155,14 +164,23 @@ export function enableColumnResizing(root, dotNetReference) {
         const delta = isRtl ? activeResize.startX - event.clientX : event.clientX - activeResize.startX;
         activeResize.width = Math.round(Math.min(activeResize.max,
             Math.max(activeResize.min, activeResize.startWidth + delta)));
-        applyColumnWidth(root, activeResize.columnName, activeResize.width);
-        refreshGridLayout(root);
+
+        if (!resizeFrame)
+            resizeFrame = requestAnimationFrame(applyPendingResize);
     };
 
     const onPointerUp = async () => {
         if (!activeResize) return;
         const completed = activeResize;
         activeResize = null;
+
+        if (resizeFrame) {
+            cancelAnimationFrame(resizeFrame);
+            resizeFrame = 0;
+        }
+
+        // Apply the final pointer position even when the last animation frame was pending.
+        applyColumnWidth(completed.cells, completed.width);
         document.body.classList.remove("gdg-column-resizing");
         try {
             await dotNetReference.invokeMethodAsync("SetColumnWidth", completed.columnName, completed.width);
@@ -172,7 +190,15 @@ export function enableColumnResizing(root, dotNetReference) {
     root.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("pointermove", onPointerMove);
     document.addEventListener("pointerup", onPointerUp);
-    resizeHandlers.set(root, { onPointerDown, onPointerMove, onPointerUp });
+    resizeHandlers.set(root, {
+        onPointerDown,
+        onPointerMove,
+        onPointerUp,
+        cancelPendingFrame: () => {
+            if (resizeFrame) cancelAnimationFrame(resizeFrame);
+            resizeFrame = 0;
+        }
+    });
 }
 
 export function disableColumnResizing(root) {
@@ -182,6 +208,7 @@ export function disableColumnResizing(root) {
     document.removeEventListener("pointermove", handlers.onPointerMove);
     document.removeEventListener("pointerup", handlers.onPointerUp);
     document.body.classList.remove("gdg-column-resizing");
+    handlers.cancelPendingFrame();
     resizeHandlers.delete(root);
 }
 
@@ -248,15 +275,10 @@ export async function autoFitColumns(root, dotNetReference) {
     }
 
     for (const [name, width] of Object.entries(widths))
-        applyColumnWidth(root, name, width);
+        applyColumnWidth(getColumnCells(root, name), width);
 
     try {
         await dotNetReference.invokeMethodAsync("SetColumnWidths", widths);
     } catch { /* The component may have been disposed during auto fit. */ }
-    refreshGridLayout(root);
-}
-
-export function refreshGridLayout(root) {
-    // Intentionally left empty: keep MudTable's native fixed-header and scroll layout intact.
 }
 

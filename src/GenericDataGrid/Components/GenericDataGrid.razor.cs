@@ -89,8 +89,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             ? $"width:{width}px;min-width:{width}px"
             : "width:52px;min-width:52px";
 
-    private static string GetColumnClass(GridColumn<TItem> column) => string.Empty;
-
     private void RefreshVisibleColumns() =>
         _visibleOrderedColumns = _orderedColumns
             .Where(column => !column.Hideable || _visibleColumns.Contains(column.ColumnName))
@@ -217,12 +215,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         await ReloadAsync();
     }
 
-    private async Task RefreshGridLayoutAsync()
-    {
-        if (_dragModule is null) return;
-        await _dragModule.InvokeVoidAsync("refreshGridLayout", _gridRoot);
-    }
-
     private string? EffectiveSettingsStorageKey =>
         !string.IsNullOrWhiteSpace(SettingsStorageKey) ? SettingsStorageKey : VisibilityStorageKey;
 
@@ -259,7 +251,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             ? _selectedItems.Contains(item)
             : _hasSelectedItem && EqualityComparer<TItem>.Default.Equals(_selectedItem!, item);
 
-        return (isSelected ? "gdg-selected-row " : "") + "cursor-pointer";
+        return isSelected ? "gdg-selected-row cursor-pointer" : "cursor-pointer";
     }
 
     private sealed class GridUserSettings
@@ -288,11 +280,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
-        {
-            await RefreshGridLayoutAsync();
-            return;
-        }
+        if (!firstRender) return;
 
         try
         {
@@ -309,7 +297,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
         await RestoreSettingsAsync();
         await ReloadAsync();
-        await RefreshGridLayoutAsync();
     }
 
     private async Task RestoreSettingsAsync()
@@ -450,11 +437,16 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private string GetHeaderClass(GridColumn<TItem> column)
     {
-        var classes = new List<string>();
-        if (_draggedHeaderColumn == column.ColumnName) classes.Add("gdg-header-dragging");
-        if (_dragOverHeaderColumn == column.ColumnName) classes.Add("gdg-header-drag-over");
-        classes.AddRange(GetColumnClass(column).Split(" ", StringSplitOptions.RemoveEmptyEntries));
-        return string.Join(" ", classes);
+        var isDragging = _draggedHeaderColumn == column.ColumnName;
+        var isDragOver = _dragOverHeaderColumn == column.ColumnName;
+
+        return (isDragging, isDragOver) switch
+        {
+            (true, true) => "gdg-header-dragging gdg-header-drag-over",
+            (true, false) => "gdg-header-dragging",
+            (false, true) => "gdg-header-drag-over",
+            _ => string.Empty
+        };
     }
 
     private void StartHeaderDrag(GridColumn<TItem> column)
