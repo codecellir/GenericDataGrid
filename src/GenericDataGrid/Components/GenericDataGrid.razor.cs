@@ -75,6 +75,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private string? _draggedHeaderColumn;
     private string? _dragOverHeaderColumn;
     private readonly SemaphoreSlim _loadDataLock = new(1, 1);
+    private long _reloadVersion;
 
     private string GetColumnStyle(GridColumn<TItem> column)
     {
@@ -535,23 +536,29 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task ReloadAsync()
     {
-        if (_loading) return;
+        var reloadVersion = Interlocked.Increment(ref _reloadVersion);
         _loading = true;
         _error = null;
-        _items = [];
-        RebuildRowIndexes();
+
+        var request = new GridRequest
+        {
+            Pagination = new(_request.Pagination.Page, _request.Pagination.PageSize, _search),
+            Sort = new(_sortOrder, _sortColumn),
+            Filters = _filters.Values.Where(f => f.IsActive).ToList(),
+            ColumnSearches = new(_columnSearches, StringComparer.OrdinalIgnoreCase)
+        };
+
+        _request = request;
         await InvokeAsync(StateHasChanged);
 
         try
         {
-            _request = new GridRequest
-            {
-                Pagination = new(_request.Pagination.Page, _request.Pagination.PageSize, _search),
-                Sort = new(_sortOrder, _sortColumn),
-                Filters = _filters.Values.Where(f => f.IsActive).ToList(),
-                ColumnSearches = new(_columnSearches, StringComparer.OrdinalIgnoreCase)
-            };
-            var result = await LoadDataSafelyAsync(_request);
+            var result = await LoadDataSafelyAsync(request);
+
+            // A newer reload superseded this one while its data request was running.
+            if (reloadVersion != Volatile.Read(ref _reloadVersion))
+                return;
+
             _lastRefreshedAt = DateTimeOffset.Now;
             _items = result.Items.ToList();
             RebuildRowIndexes();
@@ -561,14 +568,16 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
-            _items = [];
-            RebuildRowIndexes();
+            if (reloadVersion == Volatile.Read(ref _reloadVersion))
+                _error = ex.Message;
         }
         finally
         {
-            _loading = false;
-            await InvokeAsync(StateHasChanged);
+            if (reloadVersion == Volatile.Read(ref _reloadVersion))
+            {
+                _loading = false;
+                await InvokeAsync(StateHasChanged);
+            }
         }
     }
 
