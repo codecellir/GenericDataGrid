@@ -32,8 +32,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter] public bool FixedHeader { get; set; } = true;
     [Parameter] public bool Compact { get; set; }
     [Parameter] public bool Virtualize { get; set; }
-    [Parameter] public float ItemSize { get; set; }
-    [Parameter] public int OverscanCount { get; set; } = 3;
+    //[Parameter] public float ItemSize { get; set; }
+    //[Parameter] public int OverscanCount { get; set; } = 3;
     [Parameter] public string? ContainerClass { get; set; }
     [Parameter] public string? Height { get; set; }
     [Parameter] public int InitialPageSize { get; set; } = 10;
@@ -193,7 +193,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private string? EffectiveSettingsStorageKey =>
         !string.IsNullOrWhiteSpace(SettingsStorageKey) ? SettingsStorageKey : VisibilityStorageKey;
 
-    private float EffectiveItemSize => ItemSize > 0 ? ItemSize : (Compact ? 36f : 50f);
+   // private float EffectiveItemSize => ItemSize > 0 ? ItemSize : (Compact ? 36f : 50f);
 
     private string EffectiveSelectedRowColor =>
         string.IsNullOrWhiteSpace(Options.SelectedRowColor) ? "#E3F2FD" : Options.SelectedRowColor;

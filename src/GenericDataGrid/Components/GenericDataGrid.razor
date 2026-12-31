@@ -18,8 +18,8 @@
                   Height="@Height"
                   Breakpoint="Breakpoint.None"
                   Virtualize="@Virtualize"
-                  ItemSize="@EffectiveItemSize"
-                  OverscanCount="@Math.Max(0, OverscanCount)"
+                  @* ItemSize="@EffectiveItemSize"
+                  OverscanCount="@Math.Max(0, OverscanCount)" *@
                   MultiSelection="@Options.EnableMultiSelect"
                   SelectedItems="@_selectedItems"
                   SelectedItemsChanged="HandleSelectedItemsChanged"
