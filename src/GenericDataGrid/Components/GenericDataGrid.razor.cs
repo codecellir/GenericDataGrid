@@ -72,6 +72,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private ElementReference _gridRoot;
     private DotNetObjectReference<GenericDataGrid<TItem>>? _dotNetReference;
     private readonly Dictionary<string, int> _columnWidths = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ColumnStyleCacheEntry> _columnStyleCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly record struct ColumnStyleCacheEntry(string? ConfiguredWidth, int? ResizedWidth, string Style);
     private string? _draggedHeaderColumn;
     private string? _dragOverHeaderColumn;
     private readonly SemaphoreSlim _loadDataLock = new(1, 1);
@@ -79,10 +82,28 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private string GetColumnStyle(GridColumn<TItem> column)
     {
-        var width = _columnWidths.TryGetValue(column.ColumnName, out var resizedWidth)
-            ? resizedWidth.ToString() + "px"
+        int? resizedWidth = _columnWidths.TryGetValue(column.ColumnName, out var width)
+            ? width
+            : null;
+
+        if (_columnStyleCache.TryGetValue(column.ColumnName, out var cached) &&
+            cached.ConfiguredWidth == column.Width &&
+            cached.ResizedWidth == resizedWidth)
+        {
+            return cached.Style;
+        }
+
+        var effectiveWidth = resizedWidth.HasValue
+            ? resizedWidth.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px"
             : column.Width;
-        return string.IsNullOrWhiteSpace(width) ? "" : "width:" + width + ";min-width:" + width;
+        var style = string.IsNullOrWhiteSpace(effectiveWidth)
+            ? string.Empty
+            : "width:" + effectiveWidth + ";min-width:" + effectiveWidth;
+
+        _columnStyleCache[column.ColumnName] =
+            new ColumnStyleCacheEntry(column.Width, resizedWidth, style);
+
+        return style;
     }
 
     private string GetIndexColumnStyle() =>
@@ -599,7 +620,6 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         _search = value ?? "";
         _request.Pagination = _request.Pagination with { Page = 1 };
         await ReloadAsync();
-        await PersistSettingsAsync();
     }
 
     private async Task SearchKeyUp(KeyboardEventArgs args)
