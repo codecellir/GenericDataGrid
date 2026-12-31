@@ -463,6 +463,59 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         RefreshVisibleColumns();
     }
 
+    private async Task ResetGridAsync()
+    {
+        if (_loading)
+            return;
+
+        // Restore the component's declared defaults, not the previously persisted user state.
+        _orderedColumns = Columns.ToList();
+        _visibleColumns = Columns
+            .Where(column => !column.Hideable || column.Visible)
+            .Select(column => column.ColumnName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _visibilityInitialized = true;
+        RefreshVisibleColumns();
+
+        _columnWidths.Clear();
+        _columnStyleCache.Clear();
+        _cachedIndexWidth = null;
+        _columnSearches.Clear();
+        _filters.Clear();
+        _search = string.Empty;
+        _sortColumn = string.Empty;
+        _sortOrder = string.Empty;
+        _selectedItems.Clear();
+        _selectedItem = default;
+        _hasSelectedItem = false;
+        _request = new GridRequest
+        {
+            Pagination = new(1, Math.Max(1, InitialPageSize), string.Empty)
+        };
+        _error = null;
+        _exportError = null;
+
+        if (!string.IsNullOrWhiteSpace(EffectiveSettingsStorageKey))
+        {
+            try
+            {
+                _storageModule ??= await JS.InvokeAsync<IJSObjectReference>("import", JavaScriptModulePath);
+                await _storageModule.InvokeVoidAsync("removeItem", EffectiveSettingsStorageKey);
+            }
+            catch (JSException)
+            {
+                // The in-memory grid is still reset if browser storage is unavailable.
+            }
+            catch (InvalidOperationException)
+            {
+                // JS interop may be unavailable during prerendering.
+            }
+        }
+
+        await InvokeAsync(StateHasChanged);
+        await ReloadAsync();
+    }
+
     private async Task PersistSettingsAsync()
     {
         if (string.IsNullOrWhiteSpace(EffectiveSettingsStorageKey) || _storageModule is null)
