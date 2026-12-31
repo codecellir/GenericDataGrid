@@ -110,7 +110,11 @@ public partial class SortableGridHeader
     private DateTime? _dateValue;
     private DateTime? _dateValue2;
     private bool HasFilter => CurrentFilter is { IsActive: true };
+    private bool HasSearch => !string.IsNullOrWhiteSpace(CurrentSearch);
     private string FilterIcon => HasFilter ? Icons.Material.Filled.FilterAlt : Icons.Material.Filled.FilterAltOff;
+    private string MenuIcon => Searchable && UseFilter
+        ? Icons.Material.Filled.Tune
+        : Searchable ? Icons.Material.Filled.Search : FilterIcon;
     private string SortIcon => SortedColumn != ColumnName ? Icons.Material.Filled.UnfoldMore :
         SortedOrder == "Acs" ? Icons.Material.Filled.ArrowUpward : Icons.Material.Filled.ArrowDownward;
 

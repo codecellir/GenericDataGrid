@@ -138,7 +138,7 @@
                 <MudTd Class="gdg-index-cell" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">@GetRowNumber(context)</MudTd>
                 @foreach (var column in _visibleOrderedColumns)
                 {
-                    <MudTd DataLabel="@column.Title" Style="@GetColumnStyle(column)" Class="@GetColumnClass(column)" data-column-name="@column.ColumnName">
+                    <MudTd DataLabel="@column.Title" Style="@GetColumnStyle(column)" data-column-name="@column.ColumnName">
                         <div class="gdg-cell-content">
                             <div class="gdg-cell-value">
                                 @if (column.Template is not null)
