@@ -256,7 +256,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task QuickFilterAsync(GridColumn<TItem> column, TItem item)
     {
-        if (!Options.EnableQuickFilter || !column.UseFilter)
+        if (_loading || !Options.EnableQuickFilter || !column.UseFilter)
             return;
 
         var valueSelector = column.FilterValueSelector ?? column.ValueSelector;
@@ -575,6 +575,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task ColumnSearchChanged((string ColumnName, string SearchTerm) search)
     {
+        if (_loading)
+            return;
+
         var column = Columns.FirstOrDefault(c =>
             c.Searchable && c.ColumnName.Equals(search.ColumnName, StringComparison.OrdinalIgnoreCase));
         if (column is null)
@@ -600,6 +603,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     /// </summary>
     public async Task GoToPageAsync(int page)
     {
+        if (_loading)
+            return;
+
         var targetPage = Math.Max(1, page);
 
         if (_lastRefreshedAt.HasValue)
@@ -611,6 +617,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task ReloadAsync()
     {
+        if (_loading)
+            return;
+
         var reloadVersion = Interlocked.Increment(ref _reloadVersion);
         _loading = true;
         _error = null;
@@ -671,6 +680,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task SearchChanged(string? value)
     {
+        if (_loading)
+            return;
+
         _search = value ?? "";
         _request.Pagination = _request.Pagination with { Page = 1 };
         await ReloadAsync();
@@ -678,7 +690,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task SearchKeyUp(KeyboardEventArgs args)
     {
-        if (args.Key == "Enter")
+        if (!_loading && args.Key == "Enter")
         {
             _request.Pagination = _request.Pagination with { Page = 1 };
             await ReloadAsync();
@@ -687,7 +699,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task ClearSearchAsync()
     {
-        if (string.IsNullOrEmpty(_search))
+        if (_loading || string.IsNullOrEmpty(_search))
             return;
 
         _search = string.Empty;
@@ -697,12 +709,18 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task PageChanged(int page)
     {
+        if (_loading)
+            return;
+
         _request.Pagination = _request.Pagination with { Page = Math.Max(1, page) };
         await ReloadAsync();
     }
 
     private async Task PageSizeChanged(int pageSize)
     {
+        if (_loading)
+            return;
+
         _request.Pagination = _request.Pagination with { Page = 1, PageSize = pageSize };
         await ReloadAsync();
         await PersistSettingsAsync();
@@ -710,6 +728,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task SortChanged((string SortOrder, string ColumnName) sortData)
     {
+        if (_loading)
+            return;
+
         _sortOrder = sortData.SortOrder;
         _sortColumn = sortData.ColumnName;
         _request.Pagination = _request.Pagination with { Page = 1 };
@@ -718,6 +739,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task ClearSortAsync()
     {
+        if (_loading)
+            return;
+
         _sortOrder = string.Empty;
         _sortColumn = string.Empty;
         _request.Pagination = _request.Pagination with { Page = 1 };
@@ -726,6 +750,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
     private async Task FilterChanged(FilterData filter)
     {
+        if (_loading)
+            return;
+
         if (filter.IsActive) _filters[filter.ColumnName] = filter;
         else _filters.Remove(filter.ColumnName);
         _request.Pagination = _request.Pagination with { Page = 1 };
