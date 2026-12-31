@@ -156,8 +156,8 @@ public partial class SortableGridHeader
                 Enum.GetNames(enumType)
                     .Select(name =>
                     {
-                        var field = enumType.GetField(name);
-                        var displayName = field?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? name;
+                        var enumMember = enumType.GetField(name);
+                        var displayName = enumMember?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? name;
                         return new EnumOption(name, displayName);
                     })
                     .ToArray());
