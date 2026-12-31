@@ -100,6 +100,11 @@
                             </MudButton>
                         </MudTooltip>
                     }
+                    <MudTooltip Text="بازگردانی تنظیمات جدول به حالت اولیه">
+                        <MudIconButton Icon="@Icons.Material.Filled.RestartAlt" Color="Color.Default"
+                                       Size="Size.Small" Disabled="@_loading" OnClick="ResetGridAsync"
+                                       Class="gdg-toolbar-button" />
+                    </MudTooltip>
                     <ColumnVisibilityPicker TItem="TItem" Columns="_orderedColumns" VisibleColumns="_visibleColumns"
                                             VisibleColumnsChanged="VisibilityChanged" ColumnOrderChanged="ColumnOrderChanged" />
                 </MudStack>
