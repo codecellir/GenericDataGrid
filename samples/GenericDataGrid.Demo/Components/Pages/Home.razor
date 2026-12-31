@@ -1,0 +1,95 @@
+@page "/"
+@using GenericDataGrid.Core
+@using GenericDataGrid.Models
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-4">
+    <MudText Typo="Typo.h4" Class="mb-2">GenericDataGrid Demo</MudText>
+    <MudText Typo="Typo.body2" Class="mb-4">Filter and sort buttons are located in each column header. Requests are sent to the demo server API.</MudText>
+    <GenericDataGrid TItem="Product"
+                     Columns="_columns"
+                     LoadData="LoadData"
+                     RowClick="OnRowClick"
+                     SettingsStorageKey="products-grid-settings"
+                     Options="@(new GridOptions
+                     {
+                         EnableExcelExport = true,
+                         EnableMultiSelect = true,
+                         EnableAutoFit = true,
+                         EnableQuickFilter = true,
+                         EnableFullscreen = true,
+                         EnableRefreshIndicator = true
+                     })"
+                     SelectedItemsChanged="OnSelectedItemsChanged"
+                     Virtualize="true"
+                     Compact="true"
+                     InitialPageSize="100"
+                     Height="500px">
+        <RowActions Context="product">
+            <MudTooltip Text="نمایش محصول">
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small"
+                               Color="Color.Primary" OnClick="@(() => OnRowAction(product))" />
+            </MudTooltip>
+        </RowActions>
+    </GenericDataGrid>
+    @if (_selected is not null)
+    {
+        <MudAlert Severity="Severity.Info" Class="mt-3">Last clicked product: @_selected.Name (ID @_selected.Id)</MudAlert>
+    }
+    <MudAlert Severity="Severity.Info" Class="mt-3">Selected rows: @_selectedProducts.Count</MudAlert>
+</MudContainer>
+
+@code {
+    private Product? _selected;
+    private HashSet<Product> _selectedProducts = [];
+    private readonly List<GridColumn<Product>> _columns =
+    [
+        new() { ColumnName = "Id", Title = "شناسه", Hideable = false, Reorderable = false, Resizable = true, FilterType = FilterType.Numeric, ValueSelector = p => p.Id },
+        new() { ColumnName = "Name", Title = "نام", FilterType = FilterType.String, ValueSelector = p => p.Name },
+        new() { ColumnName = "Category", Title = "دسته", FilterType = FilterType.EnumString, ValueSelector = p => p.Category },
+        new() { ColumnName = "Price", Title = "قیمت", FilterType = FilterType.Numeric, ValueSelector = p => $"{p.Price:N0} IRR", FilterValueSelector = p => p.Price },
+        new() { ColumnName = "Stock", Title = "موجودی", FilterType = FilterType.Numeric, ValueSelector = p => p.Stock },
+        //new() { ColumnName = "Active", Title = "فعال", FilterType = FilterType.Boolean, Template = p => @<BooleanStatusIcon Value="@p.Active" />, ValueSelector = p => p.Active },
+        new() { ColumnName = "Status", Title = "وضعیت کالا", FilterType = FilterType.Enum, EnumType = typeof(ProductStatus), ValueSelector = p => p.Status.GetDisplayName(), FilterValueSelector = p => p.Status },
+        new() { ColumnName = "CreatedAt", Title = "تاریخ ثبت", FilterType = FilterType.DateTime, ValueSelector = p => p.CreatedAt }
+    ];
+
+    private async Task<GridResult<Product>> LoadData(GridRequest request)
+    {
+        var filterString = string.Join("&", request.Filters.Select(f =>
+            $"{Uri.EscapeDataString(f.ColumnName)}|{f.Type}|{f.Operation}|{Uri.EscapeDataString(f.Value ?? "")}|{Uri.EscapeDataString(f.Value2 ?? "")}"));
+
+        var columnSearchString = string.Join("&", request.ColumnSearches.Select(s =>
+            $"{Uri.EscapeDataString(s.Key)}|{Uri.EscapeDataString(s.Value)}"));
+
+        var url = $"api/products?page={request.Pagination.Page}&pageSize={request.Pagination.PageSize}" +
+                  $"&search={Uri.EscapeDataString(request.Pagination.SearchTerm)}" +
+                  $"&sortColumn={Uri.EscapeDataString(request.Sort.SortColumn)}" +
+                  $"&sortOrder={Uri.EscapeDataString(request.Sort.SortOrder)}" +
+                  $"&filters={Uri.EscapeDataString(filterString)}" +
+                  $"&columnSearches={Uri.EscapeDataString(columnSearchString)}";
+
+       // throw new Exception("Server Error");
+
+        return await Http.GetFromJsonAsync<GridResult<Product>>(Navigation.ToAbsoluteUri(url)) ?? new GridResult<Product>();
+    }
+
+    private Task OnRowAction(Product product)
+    {
+        _selected = product;
+        return Task.CompletedTask;
+    }
+
+    private Task OnRowClick(Product product)
+    {
+        _selected = product;
+        return Task.CompletedTask;
+    }
+
+    private Task OnSelectedItemsChanged(HashSet<Product> products)
+    {
+        _selectedProducts = products;
+        return Task.CompletedTask;
+    }
+}
