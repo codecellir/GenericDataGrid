@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Reflection;
@@ -12,6 +13,25 @@ public partial class SortableGridHeader
 {
     private const string DateFilterFormat = "yyyy-MM-dd";
     private static readonly CultureInfo PersianCulture = GetPersianCulture();
+    private static readonly ConcurrentDictionary<Type, IReadOnlyList<EnumOption>> EnumOptionsCache = new();
+    private static readonly FilterOperation[] TextOperations =
+    [
+        FilterOperation.Contains,
+        FilterOperation.Equals,
+        FilterOperation.NotEquals,
+        FilterOperation.StartsWith,
+        FilterOperation.EndsWith
+    ];
+    private static readonly FilterOperation[] NumericOperations = Enum.GetValues<FilterOperation>()
+        .Where(operation => operation is not (FilterOperation.Contains or FilterOperation.StartsWith or FilterOperation.EndsWith))
+        .ToArray();
+    private static readonly FilterOperation[] EqualityOperations =
+    [
+        FilterOperation.Equals,
+        FilterOperation.NotEquals
+    ];
+
+    private sealed record EnumOption(string Name, string DisplayName);
 
     public static CultureInfo GetPersianCulture()
     {
@@ -118,20 +138,25 @@ public partial class SortableGridHeader
     private string SortIcon => SortedColumn != ColumnName ? Icons.Material.Filled.UnfoldMore :
         SortedOrder == "Acs" ? Icons.Material.Filled.ArrowUpward : Icons.Material.Filled.ArrowDownward;
 
-    private IEnumerable<FilterOperation> AvailableOperations => FilterType switch
+    private IReadOnlyList<FilterOperation> AvailableOperations => FilterType switch
     {
-        FilterType.Numeric or FilterType.DateTime => Enum.GetValues<FilterOperation>()
-            .Where(x => x != FilterOperation.Contains && x != FilterOperation.StartsWith && x != FilterOperation.EndsWith),
-        FilterType.Enum or FilterType.Boolean => [FilterOperation.Equals, FilterOperation.NotEquals],
-        _ => [FilterOperation.Contains, FilterOperation.Equals, FilterOperation.NotEquals, FilterOperation.StartsWith, FilterOperation.EndsWith]
+        FilterType.Numeric or FilterType.DateTime => NumericOperations,
+        FilterType.Enum or FilterType.Boolean => EqualityOperations,
+        _ => TextOperations
     };
 
-    private string EnumDisplayName(string name)
-    {
-        if (EnumType is null) return name;
-        var field = EnumType.GetField(name);
-        return field?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? name;
-    }
+    private IReadOnlyList<EnumOption> EnumOptions =>
+        EnumType is null
+            ? Array.Empty<EnumOption>()
+            : EnumOptionsCache.GetOrAdd(EnumType, static enumType =>
+                Enum.GetNames(enumType)
+                    .Select(name =>
+                    {
+                        var field = enumType.GetField(name);
+                        var displayName = field?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? name;
+                        return new EnumOption(name, displayName);
+                    })
+                    .ToArray());
 
     private string OperationText(FilterOperation op)
     {

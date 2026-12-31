@@ -33,9 +33,9 @@
                         {
                             <MudSelect T="string" @bind-Value="_searchValue" Label="مقدار" Dense="true" Margin="Margin.Dense">
                                 <MudSelectItem T="string" Value="@string.Empty">همه</MudSelectItem>
-                                @foreach (var name in Enum.GetNames(EnumType))
+                                @foreach (var option in EnumOptions)
                                 {
-                                    <MudSelectItem T="string" Value="@name">@EnumDisplayName(name)</MudSelectItem>
+                                    <MudSelectItem T="string" Value="@option.Name">@option.DisplayName</MudSelectItem>
                                 }
                             </MudSelect>
                         }
@@ -76,9 +76,9 @@
                         @if (FilterType == FilterType.Enum && EnumType is not null)
                         {
                             <MudSelect T="string" @bind-Value="_value" Label="Value" Dense="true" Margin="Margin.Dense">
-                                @foreach (var name in Enum.GetNames(EnumType))
+                                @foreach (var option in EnumOptions)
                                 {
-                                    <MudSelectItem T="string" Value="@name">@EnumDisplayName(name)</MudSelectItem>
+                                    <MudSelectItem T="string" Value="@option.Name">@option.DisplayName</MudSelectItem>
                                 }
                             </MudSelect>
                         }
