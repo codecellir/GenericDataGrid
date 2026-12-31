@@ -482,6 +482,26 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         await ReloadAsync();
     }
 
+    /// <summary>
+    /// Reloads the current page while preserving the current search, filters, and sorting.
+    /// </summary>
+    public Task RefreshAsync() => ReloadAsync();
+
+    /// <summary>
+    /// Navigates to the requested page and reloads its data.
+    /// The page is clamped to the available range after the first successful load.
+    /// </summary>
+    public async Task GoToPageAsync(int page)
+    {
+        var targetPage = Math.Max(1, page);
+
+        if (_lastRefreshedAt.HasValue)
+            targetPage = Math.Min(targetPage, _totalPages);
+
+        _request.Pagination = _request.Pagination with { Page = targetPage };
+        await ReloadAsync();
+    }
+
     private async Task ReloadAsync()
     {
         if (_loading) return;
