@@ -1,7 +1,9 @@
 @typeparam TItem
 
 <div @ref="_gridRoot" class="gdg-grid-host">
-    <MudPaper Outlined="@Outlined"
+    <div class="gdg-grid-interaction-host" aria-busy="@_loading">
+        <div inert="@_loading">
+            <MudPaper Outlined="@Outlined"
               Elevation="0"
               Class="gdg-root"
               Style="@($"--gdg-selected-row-color: {EffectiveSelectedRowColor};")">
@@ -235,12 +237,31 @@
         {
             <MudAlert Severity="Severity.Error" Class="ma-2">@_exportError</MudAlert>
         }
-    </MudPaper>
+            </MudPaper>
+        </div>
+        @if (_loading)
+        {
+            <div class="gdg-loading-overlay" aria-hidden="true"></div>
+        }
+    </div>
 </div>
 
 <style>
     .gdg-grid-host {
         min-width: 0;
+    }
+
+    .gdg-grid-interaction-host {
+        position: relative;
+        min-width: 0;
+    }
+
+    .gdg-loading-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 1500;
+        cursor: wait;
+        background: transparent;
     }
 
     .gdg-load-error {
