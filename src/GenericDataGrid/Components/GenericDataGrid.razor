@@ -120,7 +120,7 @@
                 <MudTh Class="gdg-index-header" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">#</MudTh>
                 @foreach (var column in _visibleOrderedColumns)
                 {
-                    <MudTh Style="@GetColumnStyle(column)" Class="@GetHeaderClass(column)" draggable="@(column.Reorderable ? "true" : "false")" data-column-name="@column.ColumnName"
+                    <MudTh @key="column.ColumnName" Style="@GetColumnStyle(column)" Class="@GetHeaderClass(column)" draggable="@(column.Reorderable ? "true" : "false")" data-column-name="@column.ColumnName"
                            @ondragstart="() => StartHeaderDrag(column)" @ondragover:preventDefault @ondragenter="() => SetHeaderDragOver(column)"
                            @ondrop="() => DropHeaderColumnAsync(column)" @ondragend="EndHeaderDrag">
                         <SortableGridHeader Title="@column.Title" ColumnName="@column.ColumnName"
@@ -146,7 +146,7 @@
                 <MudTd Class="gdg-index-cell" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">@GetRowNumber(context)</MudTd>
                 @foreach (var column in _visibleOrderedColumns)
                 {
-                    <MudTd DataLabel="@column.Title" Style="@GetColumnStyle(column)" data-column-name="@column.ColumnName">
+                    <MudTd @key="column.ColumnName" DataLabel="@column.Title" Style="@GetColumnStyle(column)" data-column-name="@column.ColumnName">
                         <div class="gdg-cell-content">
                             <div class="gdg-cell-value">
                                 @if (column.Template is not null)

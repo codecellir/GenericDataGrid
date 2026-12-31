@@ -129,6 +129,10 @@ public partial class SortableGridHeader
     private string? _searchValue;
     private DateTime? _dateValue;
     private DateTime? _dateValue2;
+    private bool _parametersInitialized;
+    private string? _lastCurrentSearch;
+    private FilterData? _lastCurrentFilter;
+    private FilterType _lastFilterType;
     private bool HasFilter => CurrentFilter is { IsActive: true };
     private bool HasSearch => !string.IsNullOrWhiteSpace(CurrentSearch);
     private string FilterIcon => HasFilter ? Icons.Material.Filled.FilterAlt : Icons.Material.Filled.FilterAltOff;
@@ -193,32 +197,46 @@ public partial class SortableGridHeader
 
     protected override void OnParametersSet()
     {
-        _searchValue = CurrentSearch;
-
-        if (CurrentFilter is not null)
+        if (!_parametersInitialized || !string.Equals(_lastCurrentSearch, CurrentSearch, StringComparison.Ordinal))
         {
-            _operation = CurrentFilter.Operation;
-            _value = CurrentFilter.Value;
-            _value2 = CurrentFilter.Value2;
-            _dateValue = ParseFilterDate(CurrentFilter.Value);
-            _dateValue2 = ParseFilterDate(CurrentFilter.Value2);
-        }
-        else
-        {
-            _operation = FilterType is FilterType.Enum or FilterType.Boolean or FilterType.Numeric or FilterType.DateTime
-                ? FilterOperation.Equals
-                : FilterOperation.Contains;
-            _value = null;
-            _value2 = null;
-            _dateValue = null;
-            _dateValue2 = null;
+            _searchValue = CurrentSearch;
+            _lastCurrentSearch = CurrentSearch;
         }
 
-        if (FilterType is FilterType.Enum or FilterType.Boolean &&
-            _operation is not (FilterOperation.Equals or FilterOperation.NotEquals))
+        if (!_parametersInitialized ||
+            !ReferenceEquals(_lastCurrentFilter, CurrentFilter) ||
+            _lastFilterType != FilterType)
         {
-            _operation = FilterOperation.Equals;
+            if (CurrentFilter is not null)
+            {
+                _operation = CurrentFilter.Operation;
+                _value = CurrentFilter.Value;
+                _value2 = CurrentFilter.Value2;
+                _dateValue = ParseFilterDate(CurrentFilter.Value);
+                _dateValue2 = ParseFilterDate(CurrentFilter.Value2);
+            }
+            else
+            {
+                _operation = FilterType is FilterType.Enum or FilterType.Boolean or FilterType.Numeric or FilterType.DateTime
+                    ? FilterOperation.Equals
+                    : FilterOperation.Contains;
+                _value = null;
+                _value2 = null;
+                _dateValue = null;
+                _dateValue2 = null;
+            }
+
+            if (FilterType is FilterType.Enum or FilterType.Boolean &&
+                _operation is not (FilterOperation.Equals or FilterOperation.NotEquals))
+            {
+                _operation = FilterOperation.Equals;
+            }
+
+            _lastCurrentFilter = CurrentFilter;
+            _lastFilterType = FilterType;
         }
+
+        _parametersInitialized = true;
     }
 
     private Task ToggleSort()

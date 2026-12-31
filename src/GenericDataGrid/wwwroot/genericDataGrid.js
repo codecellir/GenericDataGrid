@@ -144,11 +144,13 @@ export function enableColumnResizing(root, dotNetReference) {
         if (!header || !columnName) return;
 
         const startWidth = header.getBoundingClientRect().width;
+        const isRtl = getComputedStyle(root).direction === "rtl";
         activeResize = {
             columnName,
             cells: getColumnCells(root, columnName),
             startX: event.clientX,
             startWidth,
+            isRtl,
             min: Math.max(40, Number(handle.dataset.minWidth || 60)),
             max: Math.max(Math.max(40, Number(handle.dataset.minWidth || 60)), Number(handle.dataset.maxWidth || 2147483647)),
             width: startWidth
@@ -160,8 +162,9 @@ export function enableColumnResizing(root, dotNetReference) {
 
     const onPointerMove = event => {
         if (!activeResize) return;
-        const isRtl = getComputedStyle(root).direction === "rtl";
-        const delta = isRtl ? activeResize.startX - event.clientX : event.clientX - activeResize.startX;
+        const delta = activeResize.isRtl
+            ? activeResize.startX - event.clientX
+            : event.clientX - activeResize.startX;
         activeResize.width = Math.round(Math.min(activeResize.max,
             Math.max(activeResize.min, activeResize.startWidth + delta)));
 
