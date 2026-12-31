@@ -6,6 +6,10 @@ export function setItem(key, value) {
     window.localStorage.setItem(key, value);
 }
 
+export function removeItem(key) {
+    window.localStorage.removeItem(key);
+}
+
 export function downloadFile(fileName, contentType, base64Data) {
     const binary = atob(base64Data);
     const bytes = new Uint8Array(binary.length);
