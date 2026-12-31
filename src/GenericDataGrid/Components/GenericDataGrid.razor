@@ -18,7 +18,7 @@
                   Height="@Height"
                   Breakpoint="Breakpoint.None"
                   Virtualize="@Virtualize"
-                 @* ItemSize="@EffectiveItemSize" *@
+                  ItemSize="@EffectiveItemSize"
                   OverscanCount="@Math.Max(0, OverscanCount)"
                   MultiSelection="@Options.EnableMultiSelect"
                   SelectedItems="@_selectedItems"
@@ -110,7 +110,7 @@
             </ToolBarContent>
             <HeaderContent>
                 <MudTh Class="gdg-index-header" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">#</MudTh>
-                @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
+                @foreach (var column in _visibleOrderedColumns)
                 {
                     <MudTh Style="@GetColumnStyle(column)" Class="@GetHeaderClass(column)" draggable="@(column.Reorderable ? "true" : "false")" data-column-name="@column.ColumnName"
                            @ondragstart="() => StartHeaderDrag(column)" @ondragover:preventDefault @ondragenter="() => SetHeaderDragOver(column)"
@@ -135,8 +135,8 @@
                 }
             </HeaderContent>
             <RowTemplate>
-                <MudTd Class="gdg-index-cell" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">@(_request.Pagination.Page * _request.Pagination.PageSize - _request.Pagination.PageSize + _items.IndexOf(context) + 1)</MudTd>
-                @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
+                <MudTd Class="gdg-index-cell" Style="@GetIndexColumnStyle()" data-column-name="__gdg_index">@GetRowNumber(context)</MudTd>
+                @foreach (var column in _visibleOrderedColumns)
                 {
                     <MudTd DataLabel="@column.Title" Style="@GetColumnStyle(column)" Class="@GetColumnClass(column)" data-column-name="@column.ColumnName">
                         <div class="gdg-cell-content">
@@ -183,7 +183,7 @@
                         <td class="mud-table-cell gdg-skeleton-number">
                             <MudSkeleton Width="22px" Height="14px" />
                         </td>
-                        @foreach (var column in _orderedColumns.Where(c => !c.Hideable || _visibleColumns.Contains(c.ColumnName)))
+                        @foreach (var column in _visibleOrderedColumns)
                         {
                             <td class="mud-table-cell">
                                 <MudSkeleton Width="@(row % 3 == 0 ? "78%" : row % 3 == 1 ? "58%" : "68%")"

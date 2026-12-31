@@ -32,7 +32,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     [Parameter] public bool FixedHeader { get; set; } = true;
     [Parameter] public bool Compact { get; set; }
     [Parameter] public bool Virtualize { get; set; }
-    //[Parameter] public float ItemSize { get; set; }
+    [Parameter] public float ItemSize { get; set; }
     [Parameter] public int OverscanCount { get; set; } = 3;
     [Parameter] public string? ContainerClass { get; set; }
     [Parameter] public string? Height { get; set; }
@@ -48,6 +48,9 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private bool _hasSelectedItem;
     private HashSet<TItem> _selectedItems = [];
     private List<GridColumn<TItem>> _orderedColumns = [];
+    private IReadOnlyList<GridColumn<TItem>> _visibleOrderedColumns = [];
+    private readonly Dictionary<object, int> _rowIndexes = [];
+    private int _nullItemIndex = -1;
     private bool _loading;
     private bool _exporting;
     private bool _isFullscreen;
@@ -86,10 +89,40 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             ? $"width:{width}px;min-width:{width}px"
             : "width:52px;min-width:52px";
 
-    private string GetColumnClass(GridColumn<TItem> column)
+    private static string GetColumnClass(GridColumn<TItem> column) => string.Empty;
+
+    private void RefreshVisibleColumns() =>
+        _visibleOrderedColumns = _orderedColumns
+            .Where(column => !column.Hideable || _visibleColumns.Contains(column.ColumnName))
+            .ToArray();
+
+    private void RebuildRowIndexes()
     {
-        var classes = new List<string>();
-        return string.Join(" ", classes);
+        _rowIndexes.Clear();
+        _nullItemIndex = -1;
+
+        for (var index = 0; index < _items.Count; index++)
+        {
+            var item = _items[index];
+            if (item is null)
+            {
+                if (_nullItemIndex < 0)
+                    _nullItemIndex = index;
+                continue;
+            }
+
+            _rowIndexes.TryAdd(item, index);
+        }
+    }
+
+    private int GetRowNumber(TItem item)
+    {
+        var index = item is null
+            ? _nullItemIndex
+            : _rowIndexes.TryGetValue(item, out var foundIndex) ? foundIndex : -1;
+
+        return _request.Pagination.Page * _request.Pagination.PageSize
+               - _request.Pagination.PageSize + index + 1;
     }
 
     [JSInvokable]
@@ -193,7 +226,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
     private string? EffectiveSettingsStorageKey =>
         !string.IsNullOrWhiteSpace(SettingsStorageKey) ? SettingsStorageKey : VisibilityStorageKey;
 
-   // private float EffectiveItemSize => ItemSize > 0 ? ItemSize : (Compact ? 36f : 50f);
+    private float EffectiveItemSize => ItemSize > 0 ? ItemSize : Compact ? 36f : Dense ? 40f : 48f;
 
     private string EffectiveSelectedRowColor =>
         string.IsNullOrWhiteSpace(Options.SelectedRowColor) ? "#E3F2FD" : Options.SelectedRowColor;
@@ -249,6 +282,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
 
         if (_request.Pagination.PageSize <= 0)
             _request = new GridRequest { Pagination = new(1, InitialPageSize, "") };
+
+        RefreshVisibleColumns();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -361,6 +396,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             .Where(allowedColumns.Contains)
             .Concat(Columns.Where(c => !c.Hideable).Select(c => c.ColumnName))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        RefreshVisibleColumns();
     }
 
     private async Task PersistSettingsAsync()
@@ -400,6 +437,8 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             if (_orderedColumns[i].Reorderable)
                 _orderedColumns[i] = orderedMovable[nextMovable++];
         }
+
+        RefreshVisibleColumns();
     }
 
     private async Task ColumnOrderChanged(List<string> order)
@@ -508,6 +547,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         _loading = true;
         _error = null;
         _items = [];
+        RebuildRowIndexes();
         await InvokeAsync(StateHasChanged);
 
         try
@@ -522,6 +562,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             var result = await LoadDataSafelyAsync(_request);
             _lastRefreshedAt = DateTimeOffset.Now;
             _items = result.Items.ToList();
+            RebuildRowIndexes();
             _totalCount = result.TotalCount;
             _totalPages = Math.Max(1, result.TotalPages);
             if (result.Page > 0) _request.Pagination = _request.Pagination with { Page = result.Page };
@@ -530,6 +571,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
         {
             _error = ex.Message;
             _items = [];
+            RebuildRowIndexes();
         }
         finally
         {
@@ -626,6 +668,7 @@ public partial class GenericDataGrid<TItem> : IAsyncDisposable
             .Where(hideableColumns.Contains)
             .Concat(Columns.Where(c => !c.Hideable).Select(c => c.ColumnName))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        RefreshVisibleColumns();
 
         await PersistSettingsAsync();
         await InvokeAsync(StateHasChanged);
